@@ -53,3 +53,48 @@ describe("läskartan", () => {
     expect(readyForDiagnos(map)).toBe(true);
   });
 });
+
+import { levelUpMessage } from "../../app/lesson/progress";
+import { subSteps } from "../../app/lesson/criteria";
+import type { FreeTask } from "../../app/lesson/types";
+
+describe("levelUpMessage (Edda säger till när en förmåga stiger)", () => {
+  it("säger vad eleven nu kan, och att det är på egen hand från utvecklad nivå", () => {
+    expect(levelUpMessage("resonera", 0)).toBeNull();
+    expect(levelUpMessage("resonera", 1)).toContain("grunden");
+    expect(levelUpMessage("resonera", 2)).toContain("på egen hand");
+    expect(levelUpMessage("sammanfatta", 3)).toContain("sammanfatta");
+  });
+});
+
+describe("subSteps (uppgiften i mindre steg)", () => {
+  const task: FreeTask = {
+    kind: "free",
+    category: "resonera",
+    prompt: "Fråga",
+    rubric: "Mål",
+    fallbackFeedback: "",
+  };
+
+  it("tar bara de krav som saknas, i ordning", () => {
+    expect(subSteps(task, [true, false, false]).map((s) => s.label)).toEqual([
+      "Belägg ur texten",
+      "Orsak och följd",
+    ]);
+  });
+
+  it("tar alla krav när bedömningen saknas eller har fel längd", () => {
+    expect(subSteps(task)).toHaveLength(3);
+    expect(subSteps(task, [true])).toHaveLength(3);
+  });
+
+  it("gör inget steg av krav som handlar om vad som ska utelämnas", () => {
+    const labels = subSteps({ ...task, category: "sammanfatta" }).map((s) => s.label);
+    expect(labels).toEqual(["Ämnet", "Huvudpoängerna"]);
+  });
+
+  it("ger en fråga även för krav utan egen formulering", () => {
+    const [step] = subSteps({ ...task, criteria: ["Något eget", "Annat"] });
+    expect(step.ask).toContain("något eget");
+  });
+});

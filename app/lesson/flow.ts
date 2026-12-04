@@ -93,6 +93,65 @@ export function adapt(state: AdaptState, outcome: Outcome): AdaptState {
   return { level: state.level, streak };
 }
 
+/**
+ * Edda jämför med elevens eget förra försök i samma förmåga, aldrig med andra.
+ * Bara framsteg nämns: gick det sämre den här gången säger hon ingenting.
+ */
+export function comparedToLast(previous: Outcome | undefined, now: Outcome): string | null {
+  if (previous === "correct_with_support" && now === "correct") {
+    return "Förra gången behövde du stöd i det här. Nu klarade du det helt själv.";
+  }
+  if (previous === "wrong" && now === "correct") {
+    return "Förra gången gick det inte hela vägen. Nu klarade du det helt själv.";
+  }
+  if (previous === "wrong" && now === "correct_with_support") {
+    return "Förra gången gick det inte hela vägen. Nu kom du i mål, med lite stöd.";
+  }
+  return null;
+}
+
+/** Resan i stort, så som Edda målar upp den vid starten. */
+export const JOURNEY: string[] = [...PARTS.map((p) => p.title), "En lång text, helt själv"];
+
+/** Delen där en förmåga tränas. */
+export function partFor(category: QuestionCategory): PartDefinition | undefined {
+  return PARTS.find((p) =>
+    Object.values(p.themes).some((t) => t.practice.some((task) => task.category === category)),
+  );
+}
+
+/**
+ * Extra träning som eleven väljer från läskartan. Texterna hämtas från de
+ * intressen eleven inte valde, så att det alltid är en ny text. `round` räknar
+ * hur många gånger eleven har tränat extra på förmågan och växlar mellan dem.
+ */
+export function extraPractice(
+  category: QuestionCategory,
+  interest: Interest,
+  round: number,
+  part: LessonStep["part"],
+): LessonStep[] {
+  const source = partFor(category);
+  if (!source) return [];
+  const others = INTERESTS.map((i) => i.id).filter((id) => id !== interest);
+  const other = others[round % others.length];
+  const theme = source.themes[other];
+  const key = `extra_${category}_${round}`;
+  return theme.practice
+    .filter((task) => task.category === category)
+    .map((task, i) => ({
+      id: `${key}_${i + 1}`,
+      part,
+      partTitle: `Extra träning: ${CATEGORY_LABELS[category]}`,
+      phase: "traning" as const,
+      text: theme.practiceText,
+      textKey: key,
+      leveled: true,
+      extra: true,
+      task,
+    }));
+}
+
 // ----------------------------------------------------------------------------
 // Flödet: Start → (Del 1–4: modellering → träna → återkalla) → högläsning
 //         → slutdiagnos → resultat

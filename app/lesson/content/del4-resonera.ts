@@ -76,29 +76,37 @@ export const DEL4: PartDefinition = {
       summary:
         "Påstående → belägg ur texten → förklaring (eftersom) → följd (vilket leder till) → andra sidan (samtidigt). Bindeorden håller ihop kedjan.",
     },
+    // Två elevexempel som båda håller, på olika nivå: eleven ser vad som skiljer
+    // ett enkelt resonemang från ett välutvecklat.
     example: {
       kind: "choice",
       category: "resonera",
-      prompt: "Vilket svar är ett utvecklat resonemang?",
+      prompt: "Båda svaren är bra. Vilket är välutvecklat?",
       // Edda säger uppgiften. På tavlan står bara frågan och svaren.
       say:
-        "Frågan var: vilka nackdelar kan fyradagarsvecka ha? Läs båda svaren. Vilket är ett utvecklat resonemang med stöd i texten?",
+        "Frågan var: vilka nackdelar kan fyradagarsvecka ha? Två elever har svarat. Båda svaren är bra, men det ena är enkelt och det andra är välutvecklat. Läs båda. Vilket är välutvecklat?",
       options: [
         {
           id: "A",
-          text: "Det finns nackdelar, till exempel för föräldrar.",
+          text: "En nackdel är att skoldagarna blir längre. I texten står det att vissa elever är helt slut när de kommer hem.",
           isCorrect: false,
+          level: { step: 1, name: "Enkelt", why: "Påstående och ett belägg ur texten." },
         },
         {
           id: "B",
-          text: "En nackdel är att skoldagarna blir längre, eftersom eleverna ska hinna lika mycket på fyra dagar. Det leder till att vissa elever är helt slut när de kommer hem, vilket kan göra det svårare att orka med läxor och fritid.",
+          text: "En nackdel är att skoldagarna blir längre, eftersom eleverna ska hinna lika mycket på fyra dagar. Det leder till att vissa elever är helt slut när de kommer hem, vilket kan göra det svårare att orka med läxor och fritid. Samtidigt var eleverna piggare och färre var sjuka, så för en del kan den lediga dagen väga upp.",
           isCorrect: true,
+          level: {
+            step: 3,
+            name: "Välutvecklat",
+            why: "Påstående, belägg, förklaring, följd i flera led och andra sidan.",
+          },
         },
       ],
       correctFeedback:
-        "Rätt! Svar B har belägg ur texten, en förklaring (eftersom) och en följd i flera led (det leder till, vilket kan). Svar A är bara ett påstående utan stöd.",
+        "Rätt! Båda svaren är bra, för båda har ett påstående och ett belägg ur texten. Svar A stannar där, och det är ett enkelt resonemang. Svar B förklarar också varför, visar vad det leder till och tar upp andra sidan. Då blir det välutvecklat.",
       incorrectFeedback:
-        "Svar B är det utvecklade svaret. Svar A säger bara att det finns nackdelar, utan belägg, förklaring eller följd.",
+        "Svar B är det välutvecklade. Svar A är också bra, med påstående och belägg, men det stannar där. Svar B förklarar varför, visar vad det leder till och tar upp andra sidan.",
     },
   },
 

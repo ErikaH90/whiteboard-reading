@@ -62,7 +62,16 @@ export type ChoiceTask = {
   prompt: string;
   /** Det Edda säger innan frågan visas, om uppgiften behöver förklaras. */
   say?: string;
-  options: { id: OptionId; text: string; isCorrect: boolean }[];
+  options: {
+    id: OptionId;
+    text: string;
+    isCorrect: boolean;
+    /**
+     * Elevexempel: vilken nivå svaret ligger på och vad som gör det till den nivån.
+     * Visas bredvid svaret när eleven har valt, så att kraven blir synliga.
+     */
+    level?: { step: 1 | 2 | 3; name: string; why: string };
+  }[];
   correctFeedback: string;
   incorrectFeedback: string;
   hint?: Hint;
@@ -155,5 +164,7 @@ export type LessonStep = {
   textKey: string | null;
   /** true om texten finns i flera nivåer och ska anpassas. */
   leveled: boolean;
+  /** Extra träning som eleven själv har valt från läskartan. */
+  extra?: boolean;
   task: Task;
 };

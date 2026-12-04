@@ -6,8 +6,11 @@ import {
   adapt,
   affectsLevel,
   buildSteps,
+  comparedToLast,
+  extraPractice,
   isSupportFree,
   paragraphsFor,
+  partFor,
   type AdaptState,
 } from "../../app/lesson/flow";
 import type { Phase, ReadingText } from "../../app/lesson/types";
@@ -181,5 +184,52 @@ describe("intresseanpassning", () => {
     expect(title("sport", "traning")).not.toEqual(title("gaming", "traning"));
     expect(title("gaming", "traning")).not.toEqual(title("natur", "traning"));
     expect(title("sport", "diagnos")).toEqual(title("natur", "diagnos"));
+  });
+});
+
+describe("extraPractice (mer träning från läskartan)", () => {
+  it("ger en ny text från ett intresse eleven inte valde, bara i vald förmåga", () => {
+    const steps = extraPractice("mellan_raderna", "sport", 0, 2);
+    expect(steps.length).toBeGreaterThan(0);
+    const own = buildSteps("sport").map((s) => s.text?.title);
+    for (const s of steps) {
+      expect(s.phase).toBe("traning");
+      expect(s.extra).toBe(true);
+      expect(s.task.kind === "free" || s.task.kind === "choice").toBe(true);
+      if (s.task.kind === "free" || s.task.kind === "choice") {
+        expect(s.task.category).toBe("mellan_raderna");
+      }
+      expect(own).not.toContain(s.text?.title);
+    }
+  });
+
+  it("växlar text mellan omgångarna och har egna id:n", () => {
+    const first = extraPractice("resonera", "natur", 0, 4);
+    const second = extraPractice("resonera", "natur", 1, 4);
+    expect(first[0].text?.title).not.toBe(second[0].text?.title);
+    expect(first[0].id).not.toBe(second[0].id);
+    expect(first[0].textKey).not.toBe(second[0].textKey);
+  });
+
+  it("finns för varje förmåga på kartan", () => {
+    for (const c of ["texttyp", "pa_raderna", "mellan_raderna", "sammanfatta", "resonera"] as const) {
+      expect(partFor(c)).toBeDefined();
+      expect(extraPractice(c, "gaming", 0, 5).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("comparedToLast (jämför med elevens eget förra försök)", () => {
+  it("uppmärksammar när eleven klarar sig med mindre stöd än förra gången", () => {
+    expect(comparedToLast("correct_with_support", "correct")).toContain("helt själv");
+    expect(comparedToLast("wrong", "correct")).toContain("helt själv");
+    expect(comparedToLast("wrong", "correct_with_support")).toContain("stöd");
+  });
+
+  it("säger ingenting första gången eller när det inte gick bättre", () => {
+    expect(comparedToLast(undefined, "correct")).toBeNull();
+    expect(comparedToLast("correct", "correct")).toBeNull();
+    expect(comparedToLast("correct", "wrong")).toBeNull();
+    expect(comparedToLast("correct", "correct_with_support")).toBeNull();
   });
 });

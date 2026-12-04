@@ -102,3 +102,26 @@ export function defaultTip(level: MapLevel): string {
       return "Det här behärskar du. Fortsätt använda det i längre texter.";
   }
 }
+
+/** Vad eleven kan när förmågan syns på kartan. Står efter "att" eller "du". */
+const CAN_DO: Record<QuestionCategory, string> = {
+  texttyp: "känna igen texttypen och visa det med drag ur texten",
+  pa_raderna: "hitta det som står i texten",
+  mellan_raderna: "dra slutsatser med stöd i texten",
+  sammanfatta: "sammanfatta det viktigaste med egna ord",
+  resonera: "resonera med stöd i texten",
+};
+
+/** Det Edda säger när en förmåga har stigit på kartan. */
+export function levelUpMessage(category: QuestionCategory, level: MapLevel): string | null {
+  switch (level) {
+    case 0:
+      return null;
+    case 1:
+      return `Nytt på kartan: du har visat grunden i att ${CAN_DO[category]}.`;
+    case 2:
+      return `Nytt på kartan: nu kan du ${CAN_DO[category]} på egen hand.`;
+    case 3:
+      return `Nytt på kartan: nu kan du ${CAN_DO[category]} säkert, helt själv.`;
+  }
+}

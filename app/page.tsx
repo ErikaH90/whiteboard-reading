@@ -1,24 +1,28 @@
 "use client";
 
 import Image from "next/image";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Check, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import {
   CATEGORY_LABELS,
   INTERESTS,
+  JOURNEY,
   PARTS,
   PHASE_LABELS,
   START_ADAPT,
   adapt,
   affectsLevel,
   buildSteps,
+  extraPractice,
+  partFor,
   isSupportFree,
   paragraphsFor,
   plainText,
   type AdaptState,
+  comparedToLast,
   type Outcome,
 } from "./lesson/flow";
-import { criteriaFor } from "./lesson/criteria";
+import { criteriaFor, subSteps, type SubStep } from "./lesson/criteria";
 import {
   CHOICE_LEVEL,
   EMPTY_MAP,
@@ -26,6 +30,7 @@ import {
   defaultTip,
   earnedLevel,
   levelOf,
+  levelUpMessage,
   record,
   type Quality,
 } from "./lesson/progress";
@@ -87,6 +92,9 @@ function sentenceAround(text: string, start: number, end: number): string {
   return text.slice(from, rest === -1 ? text.length : end + rest + 1).trim();
 }
 const NO_MARKS: Marks = { phrases: [], good: false };
+/** Så länge väntar Edda på en elev som inte kommer igång, innan hon stöttar. */
+const START_NUDGE_MS = 30_000;
+const PLACE_NUDGE_MS = 45_000;
 
 /** Mellan försöken rensas tavlan: bara själva frågan står kvar. */
 function promptOnly(history: BoardEntry[]): BoardEntry[] {
@@ -207,6 +215,24 @@ function Highlighted({
 }
 
 /** Kort rad på tavlan när en ny fas börjar. */
+/** Eddas besked om framsteg står kvar som en kort rad under återkopplingen. */
+function cheerNote(cheer: string): BoardEntry[] {
+  return cheer ? [{ sender: "teacher", tone: "note", text: cheer }] : [];
+}
+
+/** Det som står kvar i rutan när Edda har förklarat ett stycke: kärnan och följdfrågan. */
+function paragraphNote(p: { short: string; ask?: string }): string {
+  return `Det gula stycket: ${p.short}.${p.ask ? ` ${p.ask}` : ""}`;
+}
+
+/** Lägger in elevens extra träning i flödet, i den ordning den valdes. */
+function withExtras(base: LessonStep[], extras: { at: number; steps: LessonStep[] }[]) {
+  return extras.reduce(
+    (list, extra) => [...list.slice(0, extra.at), ...extra.steps, ...list.slice(extra.at)],
+    base,
+  );
+}
+
 function phaseIntro(step: LessonStep): string | null {
   switch (step.phase) {
     case "traning":
@@ -226,7 +252,13 @@ function phaseIntro(step: LessonStep): string | null {
 
 export default function CompleteWhiteboardSystem() {
   const [interest, setInterest] = useState<Interest | null>(null);
-  const steps = useMemo(() => buildSteps(interest ?? "sport"), [interest]);
+  // Extra träning som eleven har valt från läskartan, och var i flödet den ligger
+  const [extras, setExtras] = useState<{ at: number; steps: LessonStep[] }[]>([]);
+  const steps = useMemo(
+    () => withExtras(buildSteps(interest ?? "sport"), extras),
+    [interest, extras],
+  );
+  const [extraRounds, setExtraRounds] = useState<Partial<Record<QuestionCategory, number>>>({});
 
   const [stepIndex, setStepIndex] = useState(0);
   const step = steps[stepIndex];
@@ -264,6 +296,21 @@ export default function CompleteWhiteboardSystem() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const [attempts, setAttempts] = useState(0);
+  // Stöd som Edda ger självmant när eleven blir sittande: 1 = hjälp att börja, 2 = var i texten
+  const [nudge, setNudge] = useState<0 | 1 | 2>(0);
+  const nudgeTokenRef = useRef(0);
+  // Uppgiften i mindre steg: det eleven redan har, stegen som återstår och svaren hittills
+  const [breakdown, setBreakdown] = useState<{
+    stepId: string;
+    base: string;
+    steps: SubStep[];
+    answers: string[];
+    examples: string[];
+  } | null>(null);
+  // Senaste utfallet per förmåga, så att Edda kan jämföra med elevens eget förra försök
+  const [lastOutcomes, setLastOutcomes] = useState<Partial<Record<QuestionCategory, Outcome>>>({});
+  // Ett svar efter ledtråd, eller efter att Edda har pekat ut stycket, räknas som svar med stöd
+  const supported = attempts > 0 || nudge === 2;
   // Ordet som Edda förklarar just nu, mitt i lästexten
   const [wordNote, setWordNote] = useState<WordNote | null>(null);
   const wordTokenRef = useRef(0);
@@ -290,11 +337,17 @@ export default function CompleteWhiteboardSystem() {
   const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | null>(null);
 
   /** För in ett AI-bedömt svar på läskartan. */
-  function recordOnMap(category: QuestionCategory, ev: Evaluation | null, supported: boolean) {
-    if (!ev?.quality) return;
+  /** För in svaret på kartan. Ger Eddas besked om förmågan steg, annars null. */
+  function recordOnMap(
+    category: QuestionCategory,
+    ev: Evaluation | null,
+    supported: boolean,
+  ): string | null {
+    if (!ev?.quality) return null;
     const level = earnedLevel(ev.quality, supported);
     setReadingMap((m) => record(m, category, level));
     if (ev.nextStep) setMapTips((t) => ({ ...t, [category]: ev.nextStep }));
+    return level > readingMap[category] ? levelUpMessage(category, level) : null;
   }
 
 
@@ -303,6 +356,26 @@ export default function CompleteWhiteboardSystem() {
   // ==========================================================================
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
+  // Vilket stöd som står på tur om eleven inte kommer vidare på egen hand
+  const hintPhrase = task.kind === "free" || task.kind === "choice" ? task.hint?.highlight : undefined;
+  const hintParagraph = hintPhrase ? paragraphs.findIndex((p) => p.includes(hintPhrase)) : -1;
+  const idle =
+    helpAllowed &&
+    boardStage === "active_task" &&
+    attempts === 0 &&
+    selectedOption === null &&
+    !isSubmitting &&
+    !isRecording &&
+    !isPlayingAudio &&
+    (task.kind === "choice" || (task.kind === "free" && freeText.trim() === ""));
+  const nextNudge: 0 | 1 | 2 = !idle
+    ? 0
+    : task.kind === "free" && nudge === 0
+      ? 1
+      : nudge < 2 && hintParagraph >= 0
+        ? 2
+        : 0;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const playTokenRef = useRef(0);
@@ -448,9 +521,9 @@ export default function CompleteWhiteboardSystem() {
     if (s.task.kind === "think_aloud" && speak) speakThought(s.task, -1);
   }
 
-  function enterStep(index: number) {
-    const next = steps[index];
-    const prev = steps[index - 1];
+  function enterStep(index: number, list: LessonStep[] = steps) {
+    const next = list[index];
+    const prev = list[index - 1];
     if (!next) return;
 
     stopAudio();
@@ -459,6 +532,8 @@ export default function CompleteWhiteboardSystem() {
     setFreeText("");
     setMarks(NO_MARKS);
     setAttempts(0);
+    setNudge(0);
+    setBreakdown(null);
     wordTokenRef.current++;
     setWordNote(null);
     setTriedOptions([]);
@@ -488,7 +563,7 @@ export default function CompleteWhiteboardSystem() {
             tone: "note",
             text:
               level > last
-                ? `Längre text den här gången (nivå ${level} av 3).`
+                ? `Du klarade två i rad helt själv. Därför får du en längre text (nivå ${level} av 3).`
                 : `Förra texten var svår. Den här är kortare (nivå ${level} av 3).`,
           });
         }
@@ -524,6 +599,23 @@ export default function CompleteWhiteboardSystem() {
 
   function handleProceedToNextStep() {
     enterStep(stepIndex + 1);
+  }
+
+  /**
+   * Eleven väljer själv att träna mer på en förmåga från läskartan. Träningen
+   * läggs in direkt efter kartan, och sedan kommer eleven tillbaka till kartan.
+   */
+  function handleExtraPractice(category: QuestionCategory) {
+    const round = extraRounds[category] ?? 0;
+    const practice = extraPractice(category, interest ?? "sport", round, step.part);
+    if (practice.length === 0) return;
+    const added = {
+      at: stepIndex + 1,
+      steps: [...practice, { ...step, id: `${step.id}_efter_${category}_${round}` }],
+    };
+    setExtraRounds((r) => ({ ...r, [category]: round + 1 }));
+    setExtras((e) => [...e, added]);
+    enterStep(stepIndex + 1, withExtras(steps, [added]));
   }
 
   // ==========================================================================
@@ -563,8 +655,11 @@ export default function CompleteWhiteboardSystem() {
   // Svar och återkoppling
   // ==========================================================================
 
-  function registerOutcome(category: QuestionCategory, outcome: Outcome) {
-    if (!affectsLevel(step.phase)) return;
+  /** Sparar utfallet. Ger Eddas jämförelse med elevens förra försök i samma förmåga, om det gick bättre. */
+  function registerOutcome(category: QuestionCategory, outcome: Outcome): string | null {
+    if (!affectsLevel(step.phase)) return null;
+    const compared = comparedToLast(lastOutcomes[category], outcome);
+    setLastOutcomes((o) => ({ ...o, [category]: outcome }));
     const elapsed = secondsSince(startTimeRef.current);
     setAdaptState((s) => adapt(s, outcome));
     setStats((prev) => {
@@ -579,6 +674,7 @@ export default function CompleteWhiteboardSystem() {
         },
       };
     });
+    return compared;
   }
 
   function handleInterestSelect(id: Interest) {
@@ -588,7 +684,7 @@ export default function CompleteWhiteboardSystem() {
     setAudioUnlocked(true);
     // Valet är ett klick, så ljudet får starta här
     eddaSpeak(
-      `Toppen! Jag väljer texter om ${choice.label.toLowerCase()}. Vi börjar med korta texter, och jag gör dem längre i takt med att du blir säkrare. Målet är att du ska klara en lång text som på nationella provet. Klicka på ett ord i texten om du vill att jag förklarar det.`,
+      `Toppen! Jag väljer texter om ${choice.label.toLowerCase()}. Nu målar jag upp kartan. Vi går igenom fyra delar: texttyper, lästeknik, sammanfatta och resonera. I varje del visar jag först, sedan tränar du, och sist gör du det själv. Texterna är korta i början och blir längre när du blir säkrare. Till slut klarar du en lång text helt själv, som på nationella provet. Klicka på ett ord i texten om du vill att jag förklarar det.`,
     );
     setBoardHistory((prev) => [
       ...prev,
@@ -598,7 +694,8 @@ export default function CompleteWhiteboardSystem() {
         tone: "feedback",
         ok: true,
         spoken: true,
-        text: "Korta texter först, längre sedan.",
+        text: "Så här ser resan ut. Jag visar, du tränar, du gör det själv.",
+        points: JOURNEY.map((label) => ({ label })),
       },
     ]);
     setBoardStage("showing_feedback");
@@ -675,7 +772,7 @@ export default function CompleteWhiteboardSystem() {
     question: string,
     answer: string,
     highlight?: string,
-  ): Promise<{ index: number; say: string; short: string } | null> {
+  ): Promise<{ index: number; say: string; short: string; ask?: string } | null> {
     const body = paragraphs.filter((p) => p !== step.text?.signature);
     const at = highlight ? body.findIndex((p) => p.includes(highlight)) : -1;
     try {
@@ -706,7 +803,7 @@ export default function CompleteWhiteboardSystem() {
     });
     return eddaReply(
       { tone: "feedback", ok: false, points, text: "" },
-      `Den här var svår, och det är okej. Jag visar hur jag tänker. ${say}`,
+      `Du har försökt två gånger, och det är så man lär sig. Den här var svår. Jag visar hur jag tänker. ${say}`,
     );
   }
 
@@ -715,6 +812,8 @@ export default function CompleteWhiteboardSystem() {
     if (selectedOption !== null || isSubmitting || boardStage !== "active_task") return;
     if (triedOptions.includes(opt.id)) return;
     const answer: BoardEntry = { sender: "student", text: `${opt.id}: ${opt.text}` };
+    // Elevexempel med nivå står kvar som kort, så svaret behöver inte upprepas
+    const leveled = task.options.some((o) => o.level);
     const evidence = helpAllowed && task.hint?.highlight ? [task.hint.highlight] : [];
 
     // Första felet i träningen: Edda ger en ledtråd och pekar i texten,
@@ -732,19 +831,31 @@ export default function CompleteWhiteboardSystem() {
     }
 
     setSelectedOption(opt.id);
-    registerOutcome(
+    const compared = registerOutcome(
       task.category,
-      opt.isCorrect ? (attempts > 0 ? "correct_with_support" : "correct") : "wrong",
+      opt.isCorrect ? (supported ? "correct_with_support" : "correct") : "wrong",
     );
+    let gain: string | null = null;
     if (opt.isCorrect && countsOnMap(step.phase)) {
+      if (CHOICE_LEVEL > readingMap[task.category]) gain = levelUpMessage(task.category, CHOICE_LEVEL);
       setReadingMap((m) => record(m, task.category, CHOICE_LEVEL));
     }
+    const cheer = [compared, gain].filter(Boolean).join(" ");
 
     const correct = task.options.find((o) => o.isCorrect)!;
     let reply: BoardEntry;
     if (opt.isCorrect) {
       setMarks({ phrases: evidence, good: true });
-      reply = eddaReply({ tone: "feedback", ok: true, text: "Rätt!" }, task.correctFeedback);
+      // Den som försökte igen får höra att det var det som gav resultat
+      reply = supported
+        ? eddaReply(
+            { tone: "feedback", ok: true, text: "Rätt! Du försökte igen, och det gav resultat." },
+            `Du gav inte upp, och det gav resultat. ${task.correctFeedback.replace(/^Rätt!\s*/, "")} ${cheer}`,
+          )
+        : eddaReply(
+            { tone: "feedback", ok: true, text: "Rätt!" },
+            `${task.correctFeedback} ${cheer}`,
+          );
     } else if (helpAllowed) {
       reply = remodelReply(task.incorrectFeedback, [
         { label: `Rätt svar: ${correct.id}`, highlight: evidence[0] },
@@ -755,11 +866,41 @@ export default function CompleteWhiteboardSystem() {
         task.incorrectFeedback,
       );
     }
-    setBoardHistory((prev) => [...promptOnly(prev), answer, reply]);
+    setBoardHistory((prev) => [
+      ...promptOnly(prev),
+      ...(leveled ? [] : [answer]),
+      reply,
+      ...cheerNote(cheer),
+    ]);
     setBoardStage("showing_feedback");
   }
 
-  async function evaluate(s: LessonStep, answer: string, level: Level): Promise<Evaluation | null> {
+  /**
+   * Korta exempel på just de delar eleven saknar, från en annan text. Varken
+   * frågan eller elevens svar skickas med, så exemplen kan inte avslöja svaret.
+   */
+  async function stepExamples(category: QuestionCategory, todo: SubStep[]): Promise<string[] | null> {
+    try {
+      const res = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "examples", category, steps: todo }),
+      });
+      const data = await res.json();
+      return Array.isArray(data.examples) && data.examples.length === todo.length
+        ? data.examples
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function evaluate(
+    s: LessonStep,
+    answer: string,
+    level: Level,
+    attempt = 1,
+  ): Promise<Evaluation | null> {
     if (s.task.kind !== "free") return null;
     try {
       const response = await fetch("/api/whiteboard", {
@@ -775,6 +916,8 @@ export default function CompleteWhiteboardSystem() {
           studentAnswer: answer,
           rubricTarget: s.task.rubric,
           criteria: criteriaFor(s.task),
+          // Edda berömmer den som försöker igen för just det
+          attempt,
           sideText: s.text ? plainText(s.text, level) : "",
         }),
       });
@@ -792,7 +935,27 @@ export default function CompleteWhiteboardSystem() {
     const val = freeText.trim();
     if (!val || isSubmitting || boardStage !== "active_task") return;
 
-    const answer: BoardEntry = { sender: "student", text: val };
+    // Uppgiften är uppdelad: eleven svarar på ett steg i taget, och när det
+    // sista steget är klart bedöms hela svaret som eleven har byggt.
+    let full = val;
+    if (breakdown) {
+      const answers = [...breakdown.answers, val];
+      if (answers.length < breakdown.steps.length) {
+        const next = breakdown.steps[answers.length];
+        setBreakdown({ ...breakdown, answers });
+        setFreeText("");
+        const entry = eddaReply(
+          { tone: "hint", text: next.ask },
+          `Då har du det steget. Nästa steg. ${next.ask}`,
+        );
+        setBoardHistory((prev) => [...promptOnly(prev), entry]);
+        return;
+      }
+      full = [breakdown.base, ...answers].filter(Boolean).join(" ");
+      setBreakdown(null);
+    }
+
+    const answer: BoardEntry = { sender: "student", text: full };
 
     // Slutdiagnos: spara svaret, rätta i bakgrunden, visa allt på slutet
     if (step.phase === "diagnos") {
@@ -824,8 +987,8 @@ export default function CompleteWhiteboardSystem() {
     const mayExplain =
       helpAllowed && attempts === 0 && task.category === "resonera" && !!step.text;
     const [ev, interpretation] = await Promise.all([
-      evaluate(step, val, stepLevel),
-      mayExplain ? explainParagraph(task.prompt, val, task.hint?.highlight) : null,
+      evaluate(step, full, stepLevel, attempts + 1),
+      mayExplain ? explainParagraph(task.prompt, full, task.hint?.highlight) : null,
     ]);
     const passed = ev?.passed ?? true;
 
@@ -854,7 +1017,7 @@ export default function CompleteWhiteboardSystem() {
     };
 
     // Ett svar efter ledtråd och ett nytt försök räknas som svar med stöd
-    if (countsOnMap(step.phase)) recordOnMap(task.category, ev, attempts > 0);
+    const gain = countsOnMap(step.phase) ? recordOnMap(task.category, ev, supported) : null;
     setIsSubmitting(false);
 
     // Första försöket i träningen räckte inte: Edda säger vad som saknas,
@@ -866,30 +1029,117 @@ export default function CompleteWhiteboardSystem() {
       setMarks(stuck ? { ...pointAt, paragraph: stuck.index } : pointAt);
       const reply = stuck
         ? eddaReply(
-            { ...feedback, text: `Det gula stycket: ${stuck.short}` },
-            `${say} Jag förklarar det gula stycket. ${stuck.say}`,
+            { ...feedback, text: paragraphNote(stuck) },
+            `${say} Jag förklarar det gula stycket. ${stuck.say} ${stuck.ask ?? ""}`,
           )
         : eddaReply(feedback, say);
       setBoardHistory((prev) => [...promptOnly(prev), reply]);
       return;
     }
 
-    registerOutcome(
+    // Andra försöket räckte inte heller: Edda delar upp uppgiften och tar det
+    // som saknas ett steg i taget. Eleven bygger fortfarande svaret själv.
+    const todo = !passed && helpAllowed && attempts === 1 && labels.length > 1 ? subSteps(task, ev?.checks) : [];
+    if (todo.length > 0) {
+      const stepId = step.id;
+      // Det eleven redan har får stå kvar om något av kraven är uppfyllt
+      const base = ev?.checks?.some(Boolean) ? full : "";
+      setAttempts(2);
+      setMarks(pointAt);
+      setFreeText("");
+      setBreakdown({ stepId, base, steps: todo, answers: [], examples: [] });
+      const reply = eddaReply(
+        { ...feedback, text: todo[0].ask },
+        `${say} Vi tar det i mindre steg, ett i taget. ${todo[0].ask}`,
+      );
+      setBoardHistory((prev) => [...promptOnly(prev), reply]);
+      // Exemplen skapas för just det eleven saknar och visas när de är klara
+      stepExamples(task.category, todo).then((examples) => {
+        if (examples) setBreakdown((b) => (b && b.stepId === stepId ? { ...b, examples } : b));
+      });
+      return;
+    }
+
+    const compared = registerOutcome(
       task.category,
-      passed ? (attempts > 0 ? "correct_with_support" : "correct") : "wrong",
+      passed ? (supported ? "correct_with_support" : "correct") : "wrong",
     );
+    const cheer = passed ? [compared, gain].filter(Boolean).join(" ") : "";
     setFreeText("");
     let reply: BoardEntry;
     if (!passed && helpAllowed && task.remodel) {
       reply = remodelReply(task.remodel.say, task.remodel.points);
     } else {
       setMarks(pointAt);
-      reply = eddaReply(feedback, say);
+      // Den som förbättrade sitt svar får höra att det var ansträngningen som gav resultat
+      reply = eddaReply(
+        feedback,
+        `${passed && attempts > 0 ? `Du gav inte upp, och det gav resultat. ${say}` : say} ${cheer}`,
+      );
     }
-    setBoardHistory((prev) => [...promptOnly(prev), answer, reply]);
+    setBoardHistory((prev) => [...promptOnly(prev), answer, reply, ...cheerNote(cheer)]);
     setAttempts((a) => a + 1);
     setBoardStage("showing_feedback");
   }
+
+  /**
+   * Eleven har blivit sittande utan att svara. Edda väntar inte på ett fel svar
+   * utan stöttar ett steg i taget: först hjälp att börja skriva, sedan var i
+   * texten svaret finns. Den exakta ledtråden kommer först efter ett försök.
+   */
+  const giveNudge = useEffectEvent(async (kind: 1 | 2) => {
+    if (task.kind !== "free" && task.kind !== "choice") return;
+    const token = nudgeTokenRef.current;
+    // I resonemang förklarar Edda också stycket, så att eleven har något att bygga på
+    const explained =
+      kind === 2 && task.kind === "free" && task.category === "resonera"
+        ? await explainParagraph(task.prompt, "", task.hint?.highlight)
+        : null;
+    // Eleven hann börja skriva eller gå vidare medan Edda tänkte
+    if (token !== nudgeTokenRef.current) return;
+    let entry: BoardEntry;
+    if (kind === 1) {
+      const starter = task.kind === "free" ? task.placeholder : undefined;
+      const opening = starter?.split("...")[0].trim();
+      entry = eddaReply(
+        {
+          tone: "hint",
+          text: opening
+            ? `Börja med orden ”${opening} …”. Skriv lite, så hjälper jag dig vidare.`
+            : "Skriv några ord, så hjälper jag dig vidare.",
+        },
+        `Det kan vara svårt att komma igång, och det är helt okej. ${
+          opening ? `Du kan börja med orden: ${opening}. ` : ""
+        }Skriv några ord, så hjälper jag dig vidare.`,
+      );
+    } else if (explained) {
+      setMarks({ phrases: [], good: false, paragraph: explained.index });
+      entry = eddaReply(
+        { tone: "hint", text: paragraphNote(explained) },
+        `Ta den tid du behöver. Jag förklarar det gula stycket. ${explained.say} ${explained.ask ?? ""}`,
+      );
+    } else {
+      setMarks({ phrases: [], good: false, paragraph: hintParagraph });
+      entry = eddaReply(
+        { tone: "hint", text: "Läs det gula stycket en gång till." },
+        "Ta den tid du behöver. Svaret finns i det gula stycket. Läs det en gång till.",
+      );
+    }
+    setNudge(kind);
+    setBoardHistory((prev) => [...promptOnly(prev), entry]);
+  });
+
+  useEffect(() => {
+    // Läget har ändrats: en förklaring som är på väg ska inte avbryta eleven
+    nudgeTokenRef.current++;
+    if (!nextNudge) return;
+    const timer = setTimeout(
+      () => giveNudge(nextNudge),
+      nextNudge === 1 ? START_NUDGE_MS : PLACE_NUDGE_MS,
+    );
+    return () => clearTimeout(timer);
+    // Varje tangenttryck och varje ordklick visar att eleven arbetar: börja om
+  }, [nextNudge, stepIndex, freeText, wordNote]);
 
   function handleNextThought() {
     if (task.kind !== "think_aloud") return;
@@ -951,6 +1201,11 @@ export default function CompleteWhiteboardSystem() {
   const showHistory = task.kind !== "think_aloud";
   const eddaSpeaking = eddaTalking && isPlayingAudio;
 
+  // Mer träning går att välja när kartan visas och delen för förmågan är avklarad
+  const canTrainMore =
+    !!selectedCategory &&
+    (task.kind === "map" || task.kind === "result") &&
+    (partFor(selectedCategory)?.part ?? 99) <= step.part;
   const mapPanel = (
     <div className="flex flex-col items-center gap-4">
       <ReadingMapChart
@@ -960,7 +1215,7 @@ export default function CompleteWhiteboardSystem() {
       />
       <ReadingMapLegend />
       <p className="text-lg text-zinc-500 text-center">
-        Grön betyder redo. Klicka på en del om du vill ha tips av Edda.
+        Grön betyder redo. Klicka på en del för tips och mer träning.
       </p>
       {selectedCategory && (
         <div className="w-full max-w-2xl">
@@ -971,6 +1226,13 @@ export default function CompleteWhiteboardSystem() {
                 defaultTip(readingMap[selectedCategory])}
             </p>
           </EddaSays>
+          {canTrainMore && (
+            <div className="mt-3 flex justify-center">
+              <button onClick={() => handleExtraPractice(selectedCategory)} className={PRIMARY}>
+                Träna mer på det här
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -985,7 +1247,9 @@ export default function CompleteWhiteboardSystem() {
   const cycleIndex = CYCLE.indexOf(step.phase);
   const eyebrow =
     cycleIndex >= 0
-      ? `${PHASE_LABELS[step.phase]} · steg ${cycleIndex + 1} av ${CYCLE.length}`
+      ? step.extra
+        ? "Extra träning"
+        : `${PHASE_LABELS[step.phase]} · steg ${cycleIndex + 1} av ${CYCLE.length}`
       : PHASE_LABELS[step.phase];
 
   // ==========================================================================
@@ -1193,6 +1457,7 @@ export default function CompleteWhiteboardSystem() {
                             src={i.image}
                             alt=""
                             fill
+                            loading="eager"
                             sizes="(max-width: 640px) 112px, 180px"
                             className="object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                           />
@@ -1224,14 +1489,62 @@ export default function CompleteWhiteboardSystem() {
                     </div>
                   )}
 
+                {/* ELEVEXEMPEL: svaren står kvar med sin nivå när eleven har valt */}
+                {task.kind === "choice" &&
+                  selectedOption !== null &&
+                  !eddaSpeaking &&
+                  task.options.some((o) => o.level) && (
+                    <ul className="space-y-2">
+                      {task.options.map(
+                        (opt) =>
+                          opt.level && (
+                            <li
+                              key={opt.id}
+                              className="space-y-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5"
+                            >
+                              <p className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+                                <LevelWedge level={opt.level.step} />
+                                <span>
+                                  Svar {opt.id}: {opt.level.name}
+                                </span>
+                              </p>
+                              <p className="text-[15px] leading-snug text-zinc-700">{opt.text}</p>
+                              <p className="text-sm text-zinc-500">{opt.level.why}</p>
+                            </li>
+                          ),
+                      )}
+                    </ul>
+                  )}
+
                 {/* FRITEXT */}
                 {boardStage === "active_task" && task.kind === "free" && (
                   <form onSubmit={handleFreeTextSubmit} className="space-y-3">
+                    {/* DELSTEG: det eleven har byggt hittills och ett exempel på just det här steget */}
+                    {breakdown && (breakdown.base || breakdown.answers.length > 0) && (
+                      <div className="space-y-1">
+                        <p className="text-sm text-zinc-500">Ditt svar hittills</p>
+                        <p className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-[15px] leading-snug text-zinc-700">
+                          {[breakdown.base, ...breakdown.answers].filter(Boolean).join(" ")}
+                        </p>
+                      </div>
+                    )}
+                    {breakdown?.examples[breakdown.answers.length] && (
+                      <p className="text-sm leading-snug text-zinc-500">
+                        Så kan det låta i en annan text:{" "}
+                        <span className="italic text-zinc-700">
+                          {breakdown.examples[breakdown.answers.length]}
+                        </span>
+                      </p>
+                    )}
                     <label className="block space-y-2">
                       <span className="text-sm text-zinc-500">
                         {supportFree
                           ? "Ditt svar, utan ledtråd"
-                          : attempts > 0
+                          : breakdown
+                            ? `Steg ${breakdown.answers.length + 1} av ${breakdown.steps.length}: ${
+                                breakdown.steps[breakdown.answers.length].label
+                              }`
+                            : attempts > 0
                             ? "Förbättra ditt svar"
                             : "Ditt svar"}
                       </span>
@@ -1242,7 +1555,11 @@ export default function CompleteWhiteboardSystem() {
                           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleFreeTextSubmit();
                         }}
                         rows={4}
-                        placeholder={(!supportFree && task.placeholder) || "Skriv ditt svar här..."}
+                        placeholder={
+                          breakdown
+                            ? "Skriv bara det här steget..."
+                            : (!supportFree && task.placeholder) || "Skriv ditt svar här..."
+                        }
                         disabled={isSubmitting}
                         className="block w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-base text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-[#3B62E3] select-text"
                       />

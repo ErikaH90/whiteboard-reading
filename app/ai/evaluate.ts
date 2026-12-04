@@ -17,6 +17,8 @@ export type EvaluationInput = {
   sideText?: string;
   /** Bocklistan som eleven får se, två–tre korta krav. */
   criteria?: string[];
+  /** Vilket försök i ordningen det här är på samma fråga. 1 om inget anges. */
+  attempt?: number;
 };
 
 export type Evaluation = {
@@ -47,6 +49,10 @@ DINA REGLER VID BEDÖMNING (Hattie & Sadler):
 2. strength: vad eleven har gjort bra (konkret, en mening).
 3. nextStep: ETT konkret nästa steg (en mening). Ge aldrig hela facit.
 4. boardFeedback: det du SÄGER till eleven (max 2 korta meningar, enkel svenska). Det läses upp, så skriv som man pratar.
+   - Första meningen är ett kort hejarop som säger EXAKT vad eleven gjorde, med innehåll ur elevens eget svar: "Du hittade belägget om sömnen!" Skriv aldrig bara "Bra!", "Rätt!" eller "Bra jobbat!", och beröm aldrig begåvning ("du är duktig").
+   - Om FÖRSÖK är 2 eller högre MÅSTE första meningen berömma att eleven försökte igen och säga vad som blev bättre, t.ex. "Du gav inte upp, och nu har du med en följd också."
+   - Om passed = false i fasen traning: andra meningen är EN kort följdfråga eller ett förslag på en strategi som för eleven vidare, t.ex. "Vad leder det till?" eller "Prova att börja med 'eftersom'." Ge aldrig svaret.
+   - Om passed = true: ställ ingen fråga. Säg i stället kort vad som gör svaret starkt.
 5. passed: true om svaret i huvudsak uppfyller bedömningsmålet. På textnivå 1 räcker det att kärnan finns med. På nivå 3 krävs mer precision.
 6. analysis: skriv FÖRST en kort checklista. Ta de OBLIGATORISKA kraven i just den här frågan och dess BEDÖMNINGSMÅL ett i taget (inte de andra kategorierna) och skriv för varje krav "finns" (med elevens egna ord som bevis) eller "saknas". Bestäm sedan passed: true om alla obligatoriska krav finns.
 7. quality: svarets nivå enligt betygsstegen i årskurs 9. Bestäm passed FÖRST. quality ändrar aldrig passed.
@@ -137,6 +143,11 @@ STEG-ID: ${input.stepId}
 KATEGORI: ${input.category}
 FAS: ${input.phase || "traning"}
 TEXTNIVÅ: ${input.level || 2} av 3
+FÖRSÖK: ${
+    input.attempt && input.attempt > 1
+      ? `${Math.floor(input.attempt)} (eleven har fått återkoppling och försökt igen)`
+      : "1"
+  }
 FRÅGA: ${input.question || "(ingen fråga angiven)"}
 BEDÖMNINGSMÅL: ${input.rubricTarget || "Kärnfull förståelse och underbyggt resonemang."}
 BOCKLISTA:
