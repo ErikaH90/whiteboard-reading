@@ -16,10 +16,10 @@ export type Figure = {
   goal: string;
   /** Frågan figuren ställer till texten. */
   question: string;
-  /** Det Edda säger när eleven får uppdraget. */
+  /** Det Edda säger när eleven får uppdraget: en muntlig påminnelse om vad figuren gör. */
   say: string;
-  /** Uppdragskortet: vad figuren gör. */
-  points: string[];
+  /** Vad figuren gör, i några få ord. Visas när figurerna presenteras vid starten. */
+  short: string;
 };
 
 export const FIGURES: Record<FigureId, Figure> = {
@@ -30,11 +30,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     goal: "Hitta information",
     question: "Vad står det rakt ut i texten?",
     say: "Nu läser du som Detektiven. Leta efter det som står rakt ut i texten.",
-    points: [
-      "Hittar fakta, siffror och namn som står utskrivna.",
-      "Läser runt omkring ordet för att få rätt sammanhang.",
-      "Sorterar bort detaljer som liknar svaret men är fel.",
-    ],
+    short: "hittar det som står rakt ut",
   },
   pusslaren: {
     id: "pusslaren",
@@ -43,11 +39,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     goal: "Dra slutsatser",
     question: "Vad kan jag förstå av ledtrådarna?",
     say: "Nu läser du som Pusslaren. Samma text, nytt mål: lägg ihop ledtrådarna och förstå det som inte står rakt ut.",
-    points: [
-      "Läser mellan raderna och ser vad texten antyder.",
-      "Drar slutsatser om känslor, motiv och orsaker.",
-      "Visar vilka ledtrådar i texten slutsatsen bygger på.",
-    ],
+    short: "lägger ihop ledtrådar",
   },
   analytikern: {
     id: "analytikern",
@@ -56,11 +48,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     goal: "Sammanföra och tolka",
     question: "Vad betyder det när jag ser helheten?",
     say: "Nu läser du som Analytikern. Knyt ihop det som står på olika ställen i texten och se helheten.",
-    points: [
-      "Knyter ihop information från olika delar av texten.",
-      "Upptäcker motstridiga perspektiv och underliggande mönster.",
-      "Stöder alltid sin tolkning med flera konkreta textbelägg.",
-    ],
+    short: "ser helheten",
   },
   journalisten: {
     id: "journalisten",
@@ -69,13 +57,17 @@ export const FIGURES: Record<FigureId, Figure> = {
     goal: "Granska och värdera",
     question: "Hur är texten skriven, och varför?",
     say: "Nu läser du som Journalisten. Granska vem som har skrivit texten och vad den vill.",
-    points: [
-      "Granskar vem som står bakom texten och i vilket sammanhang.",
-      "Avgör om texten vill informera eller påverka.",
-      "Visar det med drag ur texten, som ordval och uppbyggnad.",
-    ],
+    short: "granskar vem som skriver, och varför",
   },
 };
+
+/** Ordningen figurerna presenteras i: från det som står rakt ut till att granska hela texten. */
+export const FIGURE_ORDER: FigureId[] = ["detektiven", "pusslaren", "analytikern", "journalisten"];
+
+/** Det Edda säger när hon presenterar figurerna vid starten. */
+export const FIGURES_INTRO = `Du kommer att läsa på fyra sätt. ${FIGURE_ORDER.map(
+  (id) => `${FIGURES[id].name} ${FIGURES[id].short}.`,
+).join(" ")} När du ser en av dem vet du vad du ska leta efter.`;
 
 /** Vilken figur som läser i varje förmåga. */
 export const FIGURE_FOR: Record<QuestionCategory, FigureId> = {

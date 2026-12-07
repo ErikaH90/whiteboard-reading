@@ -278,3 +278,63 @@ describe("innan du läser", () => {
     expect(predictionNote(t, undefined)).toBeNull();
   });
 });
+
+describe("röd tråd inom kapitlet", () => {
+  it.each(INTERESTS.map((i) => [i.id] as const))("%s: Edda knyter ihop texterna i varje del", (interest) => {
+    const steps = buildSteps(interest);
+    for (const part of [1, 2, 3, 4]) {
+      const texts = [
+        ...new Map(
+          steps
+            .filter((s) => s.part === part && s.text && (s.phase === "traning" || s.phase === "aterkallning"))
+            .map((s) => [s.textKey, s]),
+        ).values(),
+      ];
+      expect(texts.length, `del ${part}`).toBe(2);
+      for (const first of texts) {
+        // Bron står på textens första steg, är en eller två korta meningar och nämner ämnet
+        const firstStep = steps.find((s) => s.textKey === first.textKey)!;
+        expect(firstStep.bridge, firstStep.id).toBeTruthy();
+        expect(firstStep.bridge!.split(" ").length).toBeLessThanOrEqual(30);
+      }
+    }
+  });
+
+  it("avslöjar inte texttypen i bron till återkallningen i del 1", () => {
+    for (const p of PARTS.filter((x) => x.part === 1)) {
+      for (const th of Object.values(p.themes)) {
+        expect(th.thread.recall).not.toMatch(/nyhet|debatt|insändare|faktatext|artikel/i);
+      }
+    }
+  });
+});
+
+describe("visa dragen genom att klicka (del 1)", () => {
+  const picks = allSteps.filter((s) => s.task.kind === "free" && s.task.pick);
+
+  it("gäller frågan om två drag i träningen, för alla tre intressena", () => {
+    expect(picks).toHaveLength(INTERESTS.length);
+    for (const s of picks) {
+      expect(s.phase).toBe("traning");
+      expect(s.part).toBe(1);
+    }
+  });
+
+  it.each(picks.map((s) => [label(s), s] as const))("%s: varje drag står i en egen mening i grundtexten", (_, s) => {
+    if (s.task.kind !== "free" || !s.task.pick) return;
+    const pick = s.task.pick;
+    const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+    expect(pick.items.length).toBeGreaterThanOrEqual(pick.need);
+    const hit = new Set<string>();
+    for (const item of pick.items) {
+      const found = sentences.filter((sentence) => sentence.includes(item.phrase));
+      expect(found, item.phrase).toHaveLength(1);
+      expect(hit.has(found[0]), item.phrase).toBe(false);
+      hit.add(found[0]);
+      expect(pick.kinds, item.kind).toContain(item.kind);
+    }
+    // Det finns alltid minst ett namn att välja bort
+    expect(new Set(pick.items.map((i) => i.kind)).size).toBeLessThan(pick.kinds.length);
+    expect(pick.prompt).toMatch(/Klicka/);
+  });
+});

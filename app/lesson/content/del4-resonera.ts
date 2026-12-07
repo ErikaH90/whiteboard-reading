@@ -171,6 +171,10 @@ export const DEL4: PartDefinition = {
   // --------------------------------------------------------------------------
   themes: {
     sport: {
+      thread: {
+        practice: "Min text handlade om hur skolveckan ska se ut. Din handlar också om hur unga ska använda sin tid: satsa på en idrott eller prova flera.",
+        recall: "Du läste nyss om hur tidigt barn ska satsa på en idrott. Nästa text handlar också om unga och rörelse: idrotten i skolan.",
+      },
       practiceText: {
         title: "En idrott – eller många?",
         source: "Populärvetenskaplig artikel",
@@ -279,6 +283,10 @@ export const DEL4: PartDefinition = {
     },
 
     gaming: {
+      thread: {
+        practice: "Min text handlade om hur skolveckan ska se ut. Din handlar också om ungas tid: hur mycket man ska få spela.",
+        recall: "Du läste nyss om gränser för spelande. Nästa text handlar också om spel, men i klassrummet.",
+      },
       practiceText: {
         title: "Ska staten begränsa spelandet?",
         source: "Informerande artikel",
@@ -382,6 +390,10 @@ export const DEL4: PartDefinition = {
     },
 
     natur: {
+      thread: {
+        practice: "Min text handlade om ett förslag med för- och nackdelar. Din handlar om ett annat sådant: att äta mindre kött för klimatets skull.",
+        recall: "Du läste nyss om mat och klimat. Nästa text handlar också om klimatet: vindkraft i skogen.",
+      },
       practiceText: {
         title: "Mindre kött för klimatets skull?",
         source: "Informerande artikel",

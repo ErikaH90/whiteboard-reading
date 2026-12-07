@@ -135,6 +135,10 @@ export const DEL3: PartDefinition = {
   // --------------------------------------------------------------------------
   themes: {
     sport: {
+      thread: {
+        practice: "Min text handlade om en regel som folk tycker olika om, mobilförbudet. Din handlar om en annan sådan regel: att barn inte får tävla.",
+        recall: "Du läste nyss om barn och tävling. Nästa text handlar också om unga idrottare och en regel: energidryck.",
+      },
       practiceText: {
         title: "Ska barn få tävla?",
         source: "Informerande artikel",
@@ -248,6 +252,10 @@ export const DEL3: PartDefinition = {
     },
 
     gaming: {
+      thread: {
+        practice: "Min text handlade om en regel som folk tycker olika om, mobilförbudet. Din handlar om en annan sådan fråga: loot boxes i spel.",
+        recall: "Du läste nyss om loot boxes. Nästa text handlar också om spel, men om något man kan lära sig av dem: engelska.",
+      },
       practiceText: {
         title: "Loot boxes – spel eller hasard?",
         source: "Informerande artikel",
@@ -357,6 +365,10 @@ export const DEL3: PartDefinition = {
     },
 
     natur: {
+      thread: {
+        practice: "Min text handlade om en fråga med flera sidor. Din har också flera sidor, men handlar om naturen i staden: träden.",
+        recall: "Du läste nyss om träd i staden. Nästa text handlar också om miljön: plasten i havet.",
+      },
       practiceText: {
         title: "Stadsträdens hemliga jobb",
         source: "Informerande artikel",

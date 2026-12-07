@@ -129,6 +129,23 @@ export type FreeTask = {
     /** Stödorden som står kvar på tavlan, med stället i texten hon pekar på. */
     points: { label: string; highlight?: string }[];
   };
+  /**
+   * Eleven visar dragen genom att klicka i texten i stället för att skriva:
+   * hen klickar på en mening och väljer vilket drag den visar. Meningar som
+   * inte står i `items` är inga drag.
+   */
+  pick?: {
+    /** Frågan som står i rutan. */
+    prompt: string;
+    /** Så många drag eleven ska hitta. */
+    need: number;
+    /** Namnen eleven väljer mellan. */
+    kinds: string[];
+    /** Dragen i grundtexten: en fras ur meningen och vilket drag den visar. */
+    items: { phrase: string; kind: string }[];
+    /** Det Edda säger när eleven klickar på en mening som inte är ett drag. */
+    miss: string;
+  };
   /** Poäng på frågan, som på nationella provet. Visar hur utförligt svaret ska vara. */
   points?: number;
   /** Egen bocklista för frågan. Annars gäller standardkraven för förmågan. */
@@ -174,6 +191,12 @@ export type Task =
 
 /** Innehåll som är specifikt för ett intresse inom en del. */
 export type ThemeContent = {
+  /**
+   * Den röda tråden i kapitlet: en mening som knyter träningstexten till Eddas
+   * modelltext, och en som knyter återkallningstexten till träningstexten.
+   * Eleven ska inte behöva bygga en helt ny förförståelse för varje text.
+   */
+  thread: { practice: string; recall: string };
   practiceText: ReadingText;
   practice: (ChoiceTask | FreeTask | MatchTask)[];
   recallText: ReadingText;
@@ -216,6 +239,8 @@ export type LessonStep = {
   textKey: string | null;
   /** true om texten finns i flera nivåer och ska anpassas. */
   leveled: boolean;
+  /** Edda knyter texten till den förra i kapitlet. Sägs och visas innan eleven läser. */
+  bridge?: string;
   /** En tidigare läst text som eleven jämför med. Visas som en egen flik. */
   compareWith?: ReadingText;
   /** Extra träning som eleven själv har valt från läskartan. */

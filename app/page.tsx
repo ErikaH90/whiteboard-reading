@@ -54,7 +54,15 @@ import {
   moodOf,
   type EffortEvent,
 } from "./lesson/effort";
-import { FIGURES, FIGURE_FOR, figureFor, isNewMission, type Figure } from "./lesson/figures";
+import {
+  FIGURES,
+  FIGURES_INTRO,
+  FIGURE_FOR,
+  FIGURE_ORDER,
+  figureFor,
+  isNewMission,
+  type Figure,
+} from "./lesson/figures";
 import {
   CHOICE_LEVEL,
   EMPTY_MAP,
@@ -125,6 +133,12 @@ function sentenceAround(text: string, start: number, end: number): string {
   return text.slice(from, rest === -1 ? text.length : end + rest + 1).trim();
 }
 const NO_MARKS: Marks = { phrases: [], good: false };
+/**
+ * Automatisk extra text för den som inte nått utvecklad nivå i en del. Avstängd
+ * tills det finns extra texter inom samma kapitel och intresse: idag hämtas de
+ * från ett annat intresse, och då måste eleven bygga en ny förförståelse.
+ */
+const AUTO_EXTRA_TEXT = false;
 /** Så ofta slutdiagnosens klocka räknar, i sekunder. */
 const DIAG_TICK = 5;
 /** Slutmålet: ungefär så lång är en sakprosatext på nationella provet. */
@@ -269,8 +283,6 @@ function withExtras(base: LessonStep[], extras: { at: number; steps: LessonStep[
 
 function phaseIntro(step: LessonStep): string | null {
   switch (step.phase) {
-    case "traning":
-      return "Din tur. Försök själv först.";
     case "aterkallning":
       return step.text ? "Ny text. Nu svarar du helt själv." : null;
     case "diagnos":
@@ -348,6 +360,14 @@ export default function CompleteWhiteboardSystem() {
     answers: string[];
     examples: string[];
   } | null>(null);
+  // Visa dragen i texten: hittade drag, meningen som väntar på ett namn, och om något blev fel
+  const [pickFound, setPickFound] = useState<{ sentence: string; kind: string }[]>([]);
+  const [pickPending, setPickPending] = useState<{ sentence: string; kind: string } | null>(null);
+  const [pickTried, setPickTried] = useState<string[]>([]);
+  const [pickNote, setPickNote] = useState<string | null>(null);
+  const [pickMissed, setPickMissed] = useState(false);
+  // Figurerna presenteras vid starten för den som är ny
+  const [showFigures, setShowFigures] = useState(false);
   // Ansträngning: meningen eleven har pekat ut före sitt svar, och senaste riktiga försöket
   const [located, setLocated] = useState<string | null>(null);
   const [lastAnswer, setLastAnswer] = useState("");
@@ -448,7 +468,10 @@ export default function CompleteWhiteboardSystem() {
     !isPlayingAudio &&
     !mustLocate &&
     (task.kind === "choice" ||
-      (task.kind === "free" && freeText.trim() === "" && (located !== null || !step.text)));
+      (task.kind === "free" &&
+        !task.pick &&
+        freeText.trim() === "" &&
+        (located !== null || !step.text)));
   const nextNudge: 0 | 1 | 2 = !idle
     ? 0
     : task.kind === "free" && nudge === 0
@@ -629,7 +652,9 @@ export default function CompleteWhiteboardSystem() {
       s.task.kind === "choice" || s.task.kind === "match"
         ? s.task.say
         : s.task.kind === "free" && s.phase === "traning" && s.text
-          ? `Innan du skriver: ${LOCATE_PROMPTS[s.task.category]}`
+          ? s.task.pick
+            ? s.task.pick.prompt
+            : `Innan du skriver: ${LOCATE_PROMPTS[s.task.category]}`
           : "";
     return [mission, say].filter(Boolean).join(" ");
   }
@@ -648,6 +673,11 @@ export default function CompleteWhiteboardSystem() {
     setNudge(0);
     setBreakdown(null);
     setPrepTried([]);
+    setPickFound([]);
+    setPickPending(null);
+    setPickTried([]);
+    setPickNote(null);
+    setPickMissed(false);
     setLocated(null);
     setLastAnswer("");
     setRetell(false);
@@ -705,7 +735,10 @@ export default function CompleteWhiteboardSystem() {
     if (next.task.kind === "think_aloud") {
       entries.push({ sender: "teacher", text: next.task.intro });
     } else if (next.task.kind !== "result" && next.task.kind !== "map") {
-      entries.push({ sender: "teacher", text: next.task.prompt });
+      entries.push({
+        sender: "teacher",
+        text: next.task.kind === "free" && next.task.pick ? next.task.pick.prompt : next.task.prompt,
+      });
     }
 
     setStepIndex(index);
@@ -717,7 +750,8 @@ export default function CompleteWhiteboardSystem() {
       const prep = next.phase === "traning" ? prepareFor(next.text, level) : null;
       if (prep) {
         setBoardStage("preparing");
-        if (audioUnlocked) eddaSpeak(prep.say);
+        // Den röda tråden först: hur den här texten hänger ihop med den förra
+        if (audioUnlocked) eddaSpeak([next.bridge, prep.say].filter(Boolean).join(" "));
       } else {
         startReading(next, level, prev, null);
       }
@@ -826,7 +860,7 @@ export default function CompleteWhiteboardSystem() {
   function handleProceedToNextStep() {
     // Mycket läsning på rätt nivå: den som inte har nått utvecklad nivå i delen
     // får en text till innan nästa del, hämtad från ett annat intresse.
-    if (task.kind === "map" && !step.extra && !autoExtraParts.includes(step.part)) {
+    if (AUTO_EXTRA_TEXT && task.kind === "map" && !step.extra && !autoExtraParts.includes(step.part)) {
       const weakest = partCategories(step.part, interest ?? "sport").sort(
         (a, b) => readingMap[a] - readingMap[b],
       )[0];
@@ -944,7 +978,7 @@ export default function CompleteWhiteboardSystem() {
     }
     // Valet är ett klick, så ljudet får starta här
     eddaSpeak(
-      `${returning ? "Välkommen tillbaka! Jag minns vad du kunde sist, så vi fortsätter på din nivå. " : ""}${COACH_LINE} Jag väljer texter om ${choice.label.toLowerCase()}. Nu målar jag upp kartan. Vi går igenom fyra delar: texttyper, lästeknik, sammanfatta och resonera. I varje del visar jag först, sedan tränar du, och sist gör du det själv. Texterna är korta i början och blir längre när du blir säkrare. Till slut klarar du en lång text helt själv, som på nationella provet. Klicka på ett ord i texten om du vill att jag förklarar det.`,
+      `${returning ? "Välkommen tillbaka! Jag minns vad du kunde sist, så vi fortsätter på din nivå. " : ""}${COACH_LINE} Jag väljer texter om ${choice.label.toLowerCase()}. Nu målar jag upp kartan. Vi går igenom fyra delar: texttyper, lästeknik, sammanfatta och resonera. I varje del visar jag först, sedan tränar du, och sist gör du det själv. Texterna är korta i början och blir längre när du blir säkrare. Till slut klarar du en lång text helt själv, som på nationella provet. ${returning ? "" : `${FIGURES_INTRO} `}Klicka på ett ord i texten om du vill att jag förklarar det.`,
     );
     setBoardHistory((prev) => [
       ...prev,
@@ -956,10 +990,12 @@ export default function CompleteWhiteboardSystem() {
         spoken: true,
         text: returning
           ? "Välkommen tillbaka! Din lärprofil är kvar. Så här ser resan ut."
-          : "Så här ser resan ut. Jag visar, du tränar, du gör det själv. Jag ger dig inte svaren – jag ser till att du klarar det själv.",
+          : "Så här ser resan ut.",
         points: JOURNEY.map((label) => ({ label })),
       },
     ]);
+    // Figurerna presenteras en gång. Den som kommer tillbaka känner dem redan.
+    setShowFigures(!returning);
     setBoardStage("showing_feedback");
   }
 
@@ -1106,9 +1142,59 @@ export default function CompleteWhiteboardSystem() {
     setBoardStage("showing_feedback");
   }
 
+  /** Eleven säger vilket drag den valda meningen visar. */
+  function handlePickKind(kind: string) {
+    if (task.kind !== "free" || !pick || !pickPending) return;
+    if (kind !== pickPending.kind) {
+      setPickMissed(true);
+      setPickTried((t) => [...t, kind]);
+      noteEffort("wrong");
+      return;
+    }
+    const found = [...pickFound, pickPending];
+    setPickFound(found);
+    setPickPending(null);
+    setPickTried([]);
+    if (found.length < pick.need) return;
+    // Alla drag är hittade och namngivna. Felfritt räknas som utvecklad nivå: eleven
+    // har både sagt vilka dragen är och visat var i texten de står.
+    noteEffort("correct");
+    const compared = registerOutcome(task.category, pickMissed ? "correct_with_support" : "correct");
+    const level = pickMissed ? CHOICE_LEVEL : 2;
+    let gain: string | null = null;
+    if (countsOnMap(step.phase)) {
+      if (level > readingMap[task.category]) gain = levelUpMessage(task.category, level);
+      setReadingMap((m) => record(m, task.category, level));
+    }
+    const cheer = [compared, gain].filter(Boolean).join(" ");
+    const names = found.map((f) => f.kind.toLowerCase()).join(" och ");
+    const reply = eddaReply(
+      { tone: "feedback", ok: true, text: "Två drag, och du visade var de står." },
+      `Du hittade ${names}, och du visade var i texten de står. Så bevisar man vilken sorts text det är. ${cheer}`,
+    );
+    setBoardHistory((prev) => [...promptOnly(prev), reply, ...cheerNote(cheer)]);
+    setBoardStage("showing_feedback");
+  }
+
   /** Eleven svarar genom att klicka på en mening i texten. */
   function handleSentenceClick(sentence: string) {
     if (task.kind === "think_aloud") return handleGuess(sentence);
+    // Visa dragen: eleven klickar på en mening och säger sedan vilket drag den visar
+    if (task.kind === "free" && pick) {
+      const item = pick.items.find((x) => sentence.includes(x.phrase));
+      if (pickFound.some((f) => f.sentence === sentence.trim())) return;
+      if (!item) {
+        setPickMissed(true);
+        setPickNote(pick.miss);
+        if (noteEffort("wrong") === "frustrerad") setOfferEasier(true);
+        if (audioUnlocked) eddaSpeak(pick.miss);
+        return;
+      }
+      setPickNote(null);
+      setPickTried([]);
+      setPickPending({ sentence: sentence.trim(), kind: item.kind });
+      return;
+    }
     // Innan eleven skriver pekar hen ut ett ställe i texten att bygga svaret på
     if (task.kind === "free") {
       if (needsLocate) setLocated(sentence.trim());
@@ -1474,8 +1560,9 @@ export default function CompleteWhiteboardSystem() {
       setMarks(pointAt);
       setFreeText("");
       setBreakdown({ stepId, base, steps: todo, answers: [], examples: [] });
+      // I rutan står bara delfrågan. Återkopplingen säger Edda högt.
       const reply = eddaReply(
-        { ...feedback, text: todo[0].ask },
+        { tone: "hint", text: todo[0].ask },
         `${say} Vi tar det i mindre steg, ett i taget. ${todo[0].ask}`,
       );
       setBoardHistory((prev) => [...promptOnly(prev), reply]);
@@ -1674,12 +1761,15 @@ export default function CompleteWhiteboardSystem() {
   // Det Edda tittar på just nu som inte är löptext: källan, titeln eller bilden
   const lookingAt =
     task.kind === "think_aloud" && thoughtIndex >= 0 ? task.thoughts[thoughtIndex]?.look : undefined;
+  // Dragen eleven har hittat är gröna, och meningen som väntar på ett namn är gul
+  if (pickPending) currentHighlights.push(pickPending.sentence);
   // Stället eleven själv har pekat ut som stöd för sitt svar
   if (located && task.kind === "free") earlierHighlights.push(located);
   const goodHighlights: string[] = [];
   if (!supportFree || boardStage === "showing_feedback") {
     (marks.good ? goodHighlights : currentHighlights).push(...marks.phrases);
   }
+  goodHighlights.push(...pickFound.map((f) => f.sentence));
   const paragraphMark = !supportFree && !marks.good ? marks.paragraph : undefined;
   // Eddas ruta sitter vid stycket hon pekar på. Pekar hon inte på något
   // särskilt står rutan bredvid texten (under den på små skärmar).
@@ -1707,10 +1797,14 @@ export default function CompleteWhiteboardSystem() {
         : paragraphs;
   // Skydd mot att klicka förbi texten: knappen går att trycka när eleven har hunnit läsa
   const readReady = readUnlocked === step.id;
+  // Visa dragen i texten: bara i träningen, där eleven får stöd
+  const pick = helpAllowed && task.kind === "free" ? task.pick : undefined;
+  const picking = !!pick && boardStage === "active_task" && pickPending === null;
   // Innan eleven skriver ett eget svar i träningen pekar hen ut ett ställe i texten
   const needsLocate =
     helpAllowed &&
     task.kind === "free" &&
+    !pick &&
     !!step.text &&
     located === null &&
     !breakdown &&
@@ -1723,6 +1817,7 @@ export default function CompleteWhiteboardSystem() {
     boardStage === "active_task" &&
     ((task.kind === "choice" && (!!task.click || mustLocate) && selectedOption === null) ||
       (task.kind === "think_aloud" && guessing !== null) ||
+      picking ||
       needsLocate);
   // Figuren som läser i det här steget, om eleven tränar med stöd
   const figure = figureFor(step);
@@ -1811,6 +1906,7 @@ export default function CompleteWhiteboardSystem() {
         <EddaTalking />
       ) : (
         <div className="space-y-3">
+          {step.bridge && <p className="text-sm leading-snug text-zinc-500">{step.bridge}</p>}
           {prep.kind === "predict" ? (
             <EddaSays>
               <p className="font-bold">Titta på rubriken. Vad tror du att texten handlar om?</p>
@@ -1874,6 +1970,10 @@ export default function CompleteWhiteboardSystem() {
                     ? "Läs texten"
                     : "Lyssna nu"}
                 </h2>
+                {/* Den röda tråden visas när ingen röst läser: aldrig läsa och lyssna samtidigt */}
+                {step.bridge && !isPlayingAudio && !prepareFor(step.text!, stepLevel) && (
+                  <p className="text-sm leading-snug text-zinc-500">{step.bridge}</p>
+                )}
                 {supportFree ? (
                   <>
                     <p className={BODY}>Läs texten själv.</p>
@@ -1914,13 +2014,16 @@ export default function CompleteWhiteboardSystem() {
               <div className="space-y-4">
                 {/* Rubrik för steget */}
                 {!eddaSpeaking &&
+                  // I delstegen står bara det aktuella steget i rutan
+                  !breakdown &&
                   (figure ? (
-                    // Uppdraget visas först när texten är läst, aldrig medan Edda läser upp
-                    // den: eleven ska inte behöva läsa kortet och lyssna samtidigt. Punkterna
-                    // visas när uppdraget är nytt, sedan står kortet kvar i litet format.
+                    // Bara figuren och namnet. Vad figuren gör presenterades vid starten, och
+                    // Edda påminner muntligt när uppdraget är nytt. Utan ljud står påminnelsen
+                    // som en kort rad, eftersom eleven annars inte får den alls.
                     <MissionCard
                       figure={figure}
-                      full={
+                      reminder={
+                        !audioUnlocked &&
                         boardStage === "active_task" &&
                         attempts === 0 &&
                         isNewMission(step, steps[stepIndex - 1])
@@ -1942,6 +2045,8 @@ export default function CompleteWhiteboardSystem() {
                     );
                   }
                   if (!item.tone) {
+                    // Delfrågan ersätter den stora frågan medan eleven tar ett steg i taget
+                    if (breakdown) return null;
                     return (
                       <p key={idx} className={`${BODY} whitespace-pre-line`}>
                         {item.text}
@@ -2183,24 +2288,58 @@ export default function CompleteWhiteboardSystem() {
                 )}
 
                 {/* LÄTTARE TEXT: Edda erbjuder en annan väg när det har kört ihop sig */}
-                {offerEasier && boardStage === "active_task" && (
+                {offerEasier && boardStage === "active_task" && !breakdown && (
                   <div className="space-y-2 rounded-xl bg-[#F5F7FE] px-3.5 py-3">
                     <p className="text-[15px] leading-snug text-zinc-800">
-                      Det här blev segt, och det är inte konstigt. Vill du ta en lättare text först
-                      och komma tillbaka hit sedan?
+                      Vill du ta en lättare text först?
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={handleEasierText} className={PRIMARY}>
-                        Ta en lättare text
+                        Lättare text
                       </button>
                       <button onClick={() => setOfferEasier(false)} className={LINK}>
-                        Jag försöker en gång till
+                        Fortsätt här
                       </button>
                     </div>
                   </div>
                 )}
 
-                {boardStage === "active_task" && task.kind === "free" && !needsLocate && (
+                {/* VISA DRAGEN: klicka på en mening och säg vilket drag den visar */}
+                {pick && boardStage === "active_task" && (
+                  <div className="space-y-3">
+                    {pickFound.length > 0 && (
+                      <ul className="space-y-1.5">
+                        {pickFound.map((f) => (
+                          <li key={f.sentence} className="flex items-center gap-2.5 text-[15px]">
+                            <CorrectMark small />
+                            <span className="font-bold text-zinc-900">{f.kind}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {pickPending ? (
+                      <>
+                        <p className={BODY}>Vilket drag är det?</p>
+                        <div className="space-y-2">
+                          {pick.kinds.map((kind) => (
+                            <button
+                              key={kind}
+                              onClick={() => handlePickKind(kind)}
+                              disabled={pickTried.includes(kind)}
+                              className={`${OPTION} disabled:pointer-events-none disabled:opacity-40 disabled:line-through`}
+                            >
+                              {kind}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      pickNote && <p className="text-[15px] leading-snug text-zinc-700">{pickNote}</p>
+                    )}
+                  </div>
+                )}
+
+                {boardStage === "active_task" && task.kind === "free" && !needsLocate && !pick && (
                   <form onSubmit={handleFreeTextSubmit} className="space-y-3">
                     {located && !breakdown && (
                       <p className="text-sm leading-snug text-zinc-500">
@@ -2211,7 +2350,7 @@ export default function CompleteWhiteboardSystem() {
                     {/* DELSTEG: det eleven har byggt hittills och ett exempel på just det här steget */}
                     {breakdown && (breakdown.base || breakdown.answers.length > 0) && (
                       <div className="space-y-1">
-                        <p className="text-sm text-zinc-500">Ditt svar hittills</p>
+                        <p className="text-sm text-zinc-500">Hittills</p>
                         <p className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-[15px] leading-snug text-zinc-700">
                           {[breakdown.base, ...breakdown.answers].filter(Boolean).join(" ")}
                         </p>
@@ -2219,7 +2358,7 @@ export default function CompleteWhiteboardSystem() {
                     )}
                     {breakdown?.examples[breakdown.answers.length] && (
                       <p className="text-sm leading-snug text-zinc-500">
-                        Så kan det låta i en annan text:{" "}
+                        T.ex.{" "}
                         <span className="italic text-zinc-700">
                           {breakdown.examples[breakdown.answers.length]}
                         </span>
@@ -2232,9 +2371,7 @@ export default function CompleteWhiteboardSystem() {
                           : retell
                             ? "Skriv svaret med egna ord"
                             : breakdown
-                              ? `Steg ${breakdown.answers.length + 1} av ${breakdown.steps.length}: ${
-                                breakdown.steps[breakdown.answers.length].label
-                              }`
+                              ? `Steg ${breakdown.answers.length + 1} av ${breakdown.steps.length}`
                             : attempts > 0
                             ? "Förbättra ditt svar"
                             : "Ditt svar"}
@@ -2248,7 +2385,7 @@ export default function CompleteWhiteboardSystem() {
                         rows={4}
                         placeholder={
                           breakdown
-                            ? "Skriv bara det här steget..."
+                            ? "Skriv här..."
                             : (!supportFree && support.starter && task.placeholder) ||
                               "Skriv ditt svar här..."
                         }
@@ -2271,14 +2408,13 @@ export default function CompleteWhiteboardSystem() {
                   task.kind === "free" &&
                   boardStage === "active_task" &&
                   attempts > 0 &&
+                  !pick &&
                   !needsLocate && (
                     <form onSubmit={handleAsk} className="space-y-1.5 border-t border-zinc-200 pt-3">
                       <label className="block space-y-1.5">
-                        <span className="text-sm text-zinc-500">
-                          {asked < MAX_QUESTIONS
-                            ? `Fråga Edda (${MAX_QUESTIONS - asked} kvar). Hon hjälper dig vidare men ger inte svaret.`
-                            : "Du har ställt dina frågor på den här uppgiften. Nu klarar du resten själv."}
-                        </span>
+                        {asked >= MAX_QUESTIONS && (
+                          <span className="text-sm text-zinc-500">Nu klarar du resten själv.</span>
+                        )}
                         {asked < MAX_QUESTIONS && (
                           <span className="flex gap-2">
                             <input
@@ -2287,7 +2423,8 @@ export default function CompleteWhiteboardSystem() {
                               onChange={(e) => setAskText(e.target.value)}
                               maxLength={200}
                               disabled={asking}
-                              placeholder="Vad undrar du över?"
+                              aria-label={`Fråga Edda. ${MAX_QUESTIONS - asked} frågor kvar.`}
+                              placeholder={`Fråga Edda (${MAX_QUESTIONS - asked} kvar)`}
                               className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[15px] text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-[#3B62E3] select-text"
                             />
                             <button
@@ -2391,6 +2528,26 @@ export default function CompleteWhiteboardSystem() {
                       })()}
                     </div>
                   ))}
+
+                {/* START: de fyra figurerna presenteras, så att eleven vet vad bilderna står för */}
+                {task.kind === "interest" && boardStage === "showing_feedback" && showFigures && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-bold text-zinc-900">Fyra sätt att läsa</p>
+                    <ul className="grid grid-cols-2 gap-2">
+                      {FIGURE_ORDER.map((id) => (
+                        <li key={id} className="flex items-center gap-2 rounded-xl bg-zinc-50 p-2">
+                          <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white">
+                            <Image src={FIGURES[id].image} alt="" fill sizes="48px" className="object-contain" />
+                          </span>
+                          <span className="min-w-0 text-sm leading-tight text-zinc-600">
+                            <span className="block font-bold text-zinc-900">{FIGURES[id].name}</span>
+                            {FIGURES[id].short}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {/* VIDARE EFTER ÅTERKOPPLING */}
                 {boardStage === "showing_feedback" && !isLastStep && !eddaSpeaking && (
@@ -2586,7 +2743,7 @@ export default function CompleteWhiteboardSystem() {
                                 : ""
                       }
                     >
-                      {clickMode ? (
+                      {clickMode && !(pick && i >= (step.text?.paragraphs.length ?? 0)) ? (
                         // Eleven svarar genom att klicka på meningen där svaret står
                         sentencesOf(p).map((sentence, n) => (
                           <span
@@ -2600,7 +2757,11 @@ export default function CompleteWhiteboardSystem() {
                                 handleSentenceClick(sentence);
                               }
                             }}
-                            className="cursor-pointer rounded-sm outline-none transition hover:bg-[#DBE4FB] focus-visible:bg-[#DBE4FB]"
+                            className={`cursor-pointer rounded-sm outline-none transition hover:bg-[#DBE4FB] focus-visible:bg-[#DBE4FB] ${
+                              pickFound.some((f) => f.sentence === sentence.trim())
+                                ? "bg-[#BBF7D0]"
+                                : ""
+                            }`}
                           >
                             {sentence}
                           </span>
@@ -2782,34 +2943,21 @@ function EddaSays({
   );
 }
 
-/** Uppdragskortet: figuren, frågan den ställer till texten och vad den gör. */
-function MissionCard({ figure, full = false }: { figure: Figure; full?: boolean }) {
+/** Figuren som läser just nu: bara bilden och namnet. */
+function MissionCard({ figure, reminder = false }: { figure: Figure; reminder?: boolean }) {
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center gap-3">
-        <span className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-50">
-          <Image src={figure.image} alt="" fill sizes="64px" className="object-contain" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-            {figure.goal}
+    <div className="flex items-center gap-3">
+      <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-zinc-50">
+        <Image src={figure.image} alt="" fill sizes="40px" className="object-contain" />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-lg font-bold leading-tight text-zinc-900">Läs som {figure.name}</h2>
+        {reminder && (
+          <p className="text-sm leading-snug text-zinc-500">
+            {figure.name} {figure.short}.
           </p>
-          <h2 className="text-lg font-bold leading-tight text-zinc-900">Läs som {figure.name}</h2>
-          <p className="text-sm leading-snug text-zinc-600">{figure.question}</p>
-        </div>
+        )}
       </div>
-      {full && (
-        <ul className="space-y-1 rounded-xl bg-zinc-50 px-3.5 py-2.5 text-sm leading-snug text-zinc-700">
-          {figure.points.map((point) => (
-            <li key={point} className="flex gap-2">
-              <span aria-hidden className="text-[#5B46D6]">
-                •
-              </span>
-              <span>{point}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

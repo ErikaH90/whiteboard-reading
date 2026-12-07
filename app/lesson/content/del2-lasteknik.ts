@@ -170,6 +170,10 @@ export const DEL2: PartDefinition = {
   // --------------------------------------------------------------------------
   themes: {
     sport: {
+      thread: {
+        practice: "Min text handlade om tonåringar och sömn. Din handlar också om en tonåring: Elin, som stod i hockeymålet.",
+        recall: "Du läste nyss om Elin och hockeyn. Nästa text handlar också om en ung idrottare: Amina, som ska springa ett lopp.",
+      },
       practiceText: {
         title: "Målvakten som nästan slutade",
         source: "Reportage",
@@ -291,6 +295,10 @@ export const DEL2: PartDefinition = {
     },
 
     gaming: {
+      thread: {
+        practice: "Min text handlade om tonåringar och mobilen. Din handlar också om unga framför skärmen: ett lag som spelar ihop på nätet.",
+        recall: "Du läste nyss om ett lag som spelar tillsammans. Nästa text handlar också om spelare: en natt i kö utanför en spelbutik.",
+      },
       practiceText: {
         title: "Laget som aldrig har träffats",
         source: "Reportage",
@@ -415,6 +423,10 @@ export const DEL2: PartDefinition = {
     },
 
     natur: {
+      thread: {
+        practice: "Min text handlade om sömn. Din handlar om något annat, men du läser den på samma sätt: vargen, som har kommit tillbaka till Sverige.",
+        recall: "Du läste nyss om vargen. Nästa text handlar också om ett vilt djur nära människor: en igelkott i en trädgård.",
+      },
       practiceText: {
         title: "Vargen som kom tillbaka",
         source: "Reportage",

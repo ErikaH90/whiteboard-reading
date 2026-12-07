@@ -100,6 +100,10 @@ export const DEL1: PartDefinition = {
   // --------------------------------------------------------------------------
   themes: {
     sport: {
+      thread: {
+        practice: "Min text handlade om en fritidsgård. Din handlar också om ungas fritid: vad det kostar att idrotta.",
+        recall: "Du läste nyss om vad idrott kostar. Nästa text handlar också om unga och idrott: om tjejer som spelar fotboll.",
+      },
       practiceText: {
         title: "Gör idrotten gratis för alla unga",
         source: "Debattartikel",
@@ -148,6 +152,20 @@ export const DEL1: PartDefinition = {
         {
           kind: "free",
           category: "texttyp",
+          // Eleven visar dragen genom att klicka i texten och säga vilket drag det är.
+          // Frågan och bedömningsmålet nedan finns kvar för den skrivna varianten.
+          pick: {
+            prompt: "Klicka på två meningar som visar att det är en debattartikel.",
+            need: 2,
+            kinds: ["Åsikt", "Värdeladdat ord", "Krav", "Argument", "Citat från en källa"],
+            items: [
+              { phrase: "Alla barn borde få chansen att idrotta", kind: "Åsikt" },
+              { phrase: "Det är orimligt.", kind: "Värdeladdat ord" },
+              { phrase: "Därför kräver vi", kind: "Krav" },
+              { phrase: "Rörelse gör att unga mår bättre", kind: "Argument" },
+            ],
+            miss: "Den meningen är fakta, och fakta finns i alla sorters texter. Leta efter något som visar vad skribenten tycker eller vill.",
+          },
           prompt:
             "Ge två drag i texten som visar att det är en debattartikel. Citera eller hänvisa till texten, precis som i det bra exemplet.",
           placeholder: "Ett drag är ... till exempel när det står '...'. Ett annat drag är ...",
@@ -187,6 +205,10 @@ export const DEL1: PartDefinition = {
     },
 
     gaming: {
+      thread: {
+        practice: "Min text handlade om en fritidsgård. Din handlar också om vad unga gör på fritiden: e-sport, som nu kommer in i skolan.",
+        recall: "Du läste nyss om en skola som satsar på e-sport. Nästa text handlar också om e-sport: om den ska räknas som idrott.",
+      },
       practiceText: {
         title: "Skola startar e-sportprofil",
         source: "Nyhetsartikel",
@@ -233,6 +255,19 @@ export const DEL1: PartDefinition = {
         {
           kind: "free",
           category: "texttyp",
+          // Eleven visar dragen genom att klicka i texten och säga vilket drag det är.
+          // Frågan och bedömningsmålet nedan finns kvar för den skrivna varianten.
+          pick: {
+            prompt: "Klicka på två meningar som visar att det är en nyhetsartikel.",
+            need: 2,
+            kinds: ["Vad, var och när", "Fakta utan åsikt", "Citat från en källa", "Krav", "Värdeladdat ord"],
+            items: [
+              { phrase: "Från och med hösten kan elever på Norrby gymnasium", kind: "Vad, var och när" },
+              { phrase: "Utbildningen omfattar fem timmar i veckan", kind: "Fakta utan åsikt" },
+              { phrase: "säger rektor Amir Haddad", kind: "Citat från en källa" },
+            ],
+            miss: "Leta efter något som visar att texten berättar vad som har hänt, utan att tycka något.",
+          },
           prompt:
             "Ge två drag i texten som visar att det är en nyhetsartikel. Hänvisa till texten, precis som i det bra exemplet.",
           placeholder: "Ett drag är ... till exempel ... Ett annat drag är ...",
@@ -273,6 +308,10 @@ export const DEL1: PartDefinition = {
     },
 
     natur: {
+      thread: {
+        practice: "Min text handlade om en plats som unga inte vill förlora. Din handlar om något som naturen inte klarar sig utan: bin.",
+        recall: "Du läste nyss om bin. Nästa text handlar också om naturen nära oss: skogen bakom en skola.",
+      },
       practiceText: {
         title: "Därför är bina viktiga",
         source: "Faktatext",
@@ -321,6 +360,20 @@ export const DEL1: PartDefinition = {
         {
           kind: "free",
           category: "texttyp",
+          // Eleven visar dragen genom att klicka i texten och säga vilket drag det är.
+          // Frågan och bedömningsmålet nedan finns kvar för den skrivna varianten.
+          pick: {
+            prompt: "Klicka på två meningar som visar att det är en faktatext.",
+            need: 2,
+            kinds: ["Fakta med siffra", "Förklaring", "Fakta utan åsikt", "Krav", "Värdeladdat ord"],
+            items: [
+              { phrase: "Ungefär en tredjedel av den mat vi äter", kind: "Fakta med siffra" },
+              { phrase: "vilket gör att växterna kan bilda frukt och frön", kind: "Förklaring" },
+              { phrase: "I Sverige finns nästan 300 olika arter av bin", kind: "Fakta med siffra" },
+              { phrase: "De flesta lever ensamma", kind: "Fakta utan åsikt" },
+            ],
+            miss: "Leta efter fakta, siffror eller en förklaring av hur något hänger ihop.",
+          },
           prompt:
             "Ge två drag i texten som visar att det är en informerande faktatext. Hänvisa till texten.",
           placeholder: "Ett drag är ... till exempel ... Ett annat drag är ...",

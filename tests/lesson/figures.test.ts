@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { buildSteps } from "../../app/lesson/flow";
-import { FIGURES, FIGURE_FOR, figureFor, isNewMission } from "../../app/lesson/figures";
+import {
+  FIGURES,
+  FIGURES_INTRO,
+  FIGURE_FOR,
+  FIGURE_ORDER,
+  figureFor,
+  isNewMission,
+} from "../../app/lesson/figures";
 import { MAP_CATEGORIES } from "../../app/lesson/progress";
 
 const steps = buildSteps("sport");
@@ -11,11 +18,13 @@ describe("läsfigurerna", () => {
     expect(new Set(Object.values(FIGURE_FOR)).size).toBe(4);
   });
 
-  it("ger varje figur ett uppdragskort med tre punkter", () => {
+  it("presenterar varje figur med några få ord och en muntlig påminnelse", () => {
     for (const f of Object.values(FIGURES)) {
-      expect(f.points).toHaveLength(3);
+      expect(f.short.split(" ").length).toBeLessThanOrEqual(7);
       expect(f.say).toContain(f.name);
+      expect(FIGURES_INTRO).toContain(f.name);
     }
+    expect(FIGURE_ORDER).toHaveLength(4);
   });
 
   it("visar figuren i träningen men aldrig där eleven ska arbeta utan stöd", () => {

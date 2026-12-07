@@ -164,6 +164,8 @@ export function extraPractice(
       textKey: key,
       leveled: true,
       extra: true,
+      // Den extra texten kommer från ett annat intresse: Edda säger rakt ut att ämnet är nytt
+      bridge: `Nu byter vi ämne en stund, men uppgiften är av samma sort: ${theme.practiceText.title}`,
       task,
     }));
 }
@@ -524,6 +526,7 @@ export function buildSteps(interest: Interest): LessonStep[] {
     theme.practice.forEach((task) =>
       steps.push({
         id: task.kind === "match" ? `${practiceKey}_rubriker` : `${practiceKey}_${++numbered}`,
+        bridge: theme.thread.practice,
         part: p,
         partTitle,
         phase: "traning",
@@ -537,6 +540,7 @@ export function buildSteps(interest: Interest): LessonStep[] {
     theme.recall.forEach((task, i) =>
       steps.push({
         id: `${recallKey}_${i + 1}`,
+        bridge: theme.thread.recall,
         part: p,
         partTitle,
         phase: "aterkallning",
