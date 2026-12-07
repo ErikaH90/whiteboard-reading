@@ -301,6 +301,19 @@ export const DEL4: PartDefinition = {
           },
         ),
       ],
+      // Ur minnet: sammanfatta från del 3, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "sammanfatta",
+        prompt: "Vilken mening sammanfattar texten bäst?",
+        options: [
+          { id: "A", text: "Barn som tränar fem dagar i veckan blir proffs.", isCorrect: false },
+          { id: "B", text: "Tidig satsning på en idrott kan ge skador och göra att barn slutar, men i vissa idrotter är det svårt att vänta.", isCorrect: true },
+          { id: "C", text: "Gymnastik och konståkning är idrotter där man når toppen tidigt.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Den har med ämnet och båda sidorna, utan detaljer. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Den bästa har med ämnet och båda sidorna. De andra fastnar i en detalj eller säger något texten inte säger. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Mer idrott i skolan?",
         source: "Informerande artikel",
@@ -449,6 +462,19 @@ export const DEL4: PartDefinition = {
           },
         ),
       ],
+      // Ur minnet: sammanfatta från del 3, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "sammanfatta",
+        prompt: "Vilken mening sammanfattar texten bäst?",
+        options: [
+          { id: "A", text: "Kina har regler för hur länge unga får spela.", isCorrect: false },
+          { id: "B", text: "Unga spelar för mycket, och staten måste stoppa det.", isCorrect: false },
+          { id: "C", text: "Det diskuteras om ungas spelande ska begränsas: vissa vill skydda unga, andra ser det som föräldrarnas ansvar.", isCorrect: true },
+        ],
+        correctFeedback: "Rätt. Den har med ämnet och båda sidorna, utan detaljer och utan egen åsikt. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Den bästa har med ämnet och båda sidorna. De andra fastnar i en detalj eller lägger till en egen åsikt. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Datorspel på lektionerna",
         source: "Informerande artikel",
@@ -598,6 +624,19 @@ export const DEL4: PartDefinition = {
           },
         ),
       ],
+      // Ur minnet: sammanfatta från del 3, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "sammanfatta",
+        prompt: "Vilken mening sammanfattar texten bäst?",
+        options: [
+          { id: "A", text: "Mindre kött minskar utsläppen, men betande djur håller landskapet öppet, så många föreslår mindre men bättre kött.", isCorrect: true },
+          { id: "B", text: "Kor bildar metan när de idisslar.", isCorrect: false },
+          { id: "C", text: "Alla borde sluta äta kött för klimatets skull.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Den har med ämnet, båda sidorna och mellanvägen, utan detaljer. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Den bästa har med ämnet, båda sidorna och mellanvägen. De andra fastnar i en detalj eller lägger till en egen åsikt. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Vindkraft i skogen – för eller emot?",
         source: "Informerande artikel",

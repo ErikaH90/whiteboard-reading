@@ -289,6 +289,19 @@ export const DEL2: PartDefinition = {
             "Bra försök! Koppla ihop det Johan ändrade med att Elin blev lagkapten.",
         },
       ],
+      // Ur minnet: texttyp från del 1, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten mest?",
+        options: [
+          { id: "A", text: "Påverka läsaren att börja spela hockey.", isCorrect: false },
+          { id: "B", text: "Berätta om en människa så att läsaren förstår hur hon hade det.", isCorrect: true },
+          { id: "C", text: "Ge instruktioner om hur man tränar ett lag.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om Elin. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Texten berättar om Elin. Den har varken krav, argument eller instruktioner. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Loppet i regnet",
         source: "Reportage",
@@ -450,6 +463,19 @@ export const DEL2: PartDefinition = {
           fallbackFeedback: "Bra försök! Koppla din slutsats till vad laget gör för varandra.",
         },
       ],
+      // Ur minnet: texttyp från del 1, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten mest?",
+        options: [
+          { id: "A", text: "Varna för att unga spelar för mycket.", isCorrect: false },
+          { id: "B", text: "Förklara hur man kvalar till en turnering.", isCorrect: false },
+          { id: "C", text: "Berätta om ett lag och deras vänskap.", isCorrect: true },
+        ],
+        correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om laget. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Texten berättar om laget. Den har varken krav, argument eller instruktioner. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Natten före releasen",
         source: "Reportage",
@@ -609,6 +635,19 @@ export const DEL2: PartDefinition = {
           fallbackFeedback: "Bra försök! Jämför Karins och turisternas syn på vargen.",
         },
       ],
+      // Ur minnet: texttyp från del 1, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten mest?",
+        options: [
+          { id: "A", text: "Visa hur olika människor ser på vargen, utan att ta ställning.", isCorrect: true },
+          { id: "B", text: "Få läsaren att tycka att vargen ska bort.", isCorrect: false },
+          { id: "C", text: "Lära läsaren hur man bygger ett elstängsel.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Texten låter båda sidor höras och kräver ingenting själv. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Texten låter båda sidor höras och kräver ingenting själv. Den vill visa, inte påverka. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Igelkotten i trädgården",
         source: "Reportage",

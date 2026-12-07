@@ -197,7 +197,10 @@ export function adaptProfile(
 export function textCategories(steps: LessonStep[], textKey: string): QuestionCategory[] {
   const found = steps.flatMap((s) =>
     s.textKey === textKey &&
-    "category" in s.task && s.task.kind !== "think_aloud"
+    // Frågan ur minnet hör till en tidigare del och styr inte textens nivå
+    s.phase !== "repetition" &&
+    "category" in s.task &&
+    s.task.kind !== "think_aloud"
       ? [s.task.category]
       : [],
   );
@@ -419,6 +422,9 @@ export function supportFor(level: Level): {
 //         → slutdiagnos → resultat
 // ----------------------------------------------------------------------------
 
+/** Frågan ur minnet kommer efter den andra uppgiften i träningen. */
+export const FLASHBACK_AFTER = 1;
+
 /** Så många delar bakåt hämtas repetitionsfrågan. */
 export const REPETITION_GAP = 2;
 
@@ -525,7 +531,7 @@ export function buildSteps(interest: Interest): LessonStep[] {
     // Klick- och sorteringsuppgifterna har egna id:n, så att frågornas nummer ligger fast
     const ownId = { match: "rubriker", click: "edda", sort: "sortera" } as const;
     let numbered = 0;
-    theme.practice.forEach((task) =>
+    theme.practice.forEach((task, at) => {
       steps.push({
         id:
           task.kind === "choice" || task.kind === "free"
@@ -539,8 +545,22 @@ export function buildSteps(interest: Interest): LessonStep[] {
         textKey: practiceKey,
         leveled: true,
         task,
-      }),
-    );
+      });
+      // Uppgiftsväxling: mitt i träningen kommer en fråga från en tidigare del, utan förvarning
+      if (at === FLASHBACK_AFTER && theme.flashback) {
+        steps.push({
+          id: `${practiceKey}_minne`,
+          part: p,
+          partTitle,
+          phase: "repetition",
+          text: theme.practiceText,
+          textKey: practiceKey,
+          leveled: true,
+          task: theme.flashback,
+        });
+      }
+    });
+
 
     theme.recall.forEach((task, i) =>
       steps.push({

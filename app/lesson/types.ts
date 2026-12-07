@@ -263,6 +263,11 @@ export type ThemeContent = {
   thread: { practice: string; recall: string };
   practiceText: ReadingText;
   practice: PracticeTask[];
+  /**
+   * Ur minnet: en fråga av en sort från en tidigare del, som kommer utan
+   * förvarning mitt i träningen och besvaras utan stöd på träningstexten.
+   */
+  flashback?: ChoiceTask;
   recallText: ReadingText;
   recall: (ChoiceTask | FreeTask)[];
   /**

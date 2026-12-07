@@ -49,7 +49,9 @@ describe("markeringar och ledtrådar", () => {
 });
 
 describe("faser utan stöd", () => {
-  const supportFree = allSteps.filter((s) => s.phase === "aterkallning" || s.phase === "diagnos");
+  const supportFree = allSteps.filter(
+    (s) => s.phase === "aterkallning" || s.phase === "diagnos" || s.phase === "repetition",
+  );
 
   it.each(supportFree.map((s) => [label(s), s] as const))(
     "%s har varken ledtråd eller meningsstartare",
@@ -475,5 +477,36 @@ describe("träningen prövar samma förmåga på flera sätt", () => {
       if (s.phase === "traning" || s.task.kind !== "free") continue;
       expect(s.task.build, s.id).toBeUndefined();
     }
+  });
+});
+
+describe("ur minnet: uppgiftsväxling utan förvarning", () => {
+  const flashbacks = allSteps.filter((s) => s.id.endsWith("_minne"));
+
+  it("kommer i del 2, 3 och 4 för varje intresse", () => {
+    for (const part of [2, 3, 4]) {
+      expect(flashbacks.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
+    }
+  });
+
+  it.each(flashbacks.map((s) => [label(s), s] as const))("%s: en tidigare förmåga, mitt i träningen och utan stöd", (_, s) => {
+    expect(s.phase).toBe("repetition");
+    if (s.task.kind !== "choice") throw new Error("fel uppgiftstyp");
+    // Förmågan tränades i en tidigare del
+    const category = s.task.category;
+    const taughtIn = PARTS.find((p) =>
+      Object.values(p.themes).some((t) => t.practice.some((task) => task.category === category)),
+    )!.part;
+    expect(taughtIn).toBeLessThan(s.part);
+    // Ingen förvarning och inget stöd
+    expect(s.task.say).toBeUndefined();
+    expect(s.task.hint).toBeUndefined();
+    expect(s.task.click).toBeUndefined();
+    // Samma text som träningen, med träning både före och efter
+    const at = allSteps.indexOf(s);
+    expect(allSteps[at - 1].phase).toBe("traning");
+    expect(allSteps[at + 1].phase).toBe("traning");
+    expect(allSteps[at - 1].textKey).toBe(s.textKey);
+    expect(allSteps[at + 1].textKey).toBe(s.textKey);
   });
 });

@@ -3083,7 +3083,7 @@ function phaseHeading(step: LessonStep): string {
     case "intro":
       return "Välkommen!";
     case "repetition":
-      return "Börja med att återkalla";
+      return step.text ? "Ur minnet, utan stöd" : "Börja med att återkalla";
     case "modellering":
       if (step.task.kind === "think_aloud" && step.task.heading) return step.task.heading;
       return step.task.kind === "choice" ? "Ett bra exempel" : "Edda visar hur hon tänker";

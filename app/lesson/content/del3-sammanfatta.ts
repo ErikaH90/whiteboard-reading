@@ -274,6 +274,19 @@ export const DEL3: PartDefinition = {
           ]),
         ),
       ],
+      // Ur minnet: mellan raderna från del 2, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "mellan_raderna",
+        prompt: "Vad kan man förstå om barnen i simklubben i Västerås?",
+        options: [
+          { id: "A", text: "De vill sluta tävla.", isCorrect: false },
+          { id: "B", text: "De vill veta hur det går för dem.", isCorrect: true },
+          { id: "C", text: "De tycker att simning är tråkigt.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Det står inte rakt ut, men tiderna skrivs upp på barnens egen begäran. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Tiderna skrivs upp på barnens egen begäran. Då förstår man att de vill veta hur det går. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Energidryck och unga idrottare",
         source: "Informerande artikel",
@@ -410,6 +423,19 @@ export const DEL3: PartDefinition = {
           ]),
         ),
       ],
+      // Ur minnet: mellan raderna från del 2, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "mellan_raderna",
+        prompt: "Varför jämför kritikerna loot boxes med hasardspel?",
+        options: [
+          { id: "A", text: "Man betalar utan att veta vad man får.", isCorrect: true },
+          { id: "B", text: "Lådorna kostar mer än hela spelet.", isCorrect: false },
+          { id: "C", text: "Lådorna är förbjudna för barn.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Det står inte rakt ut, men man betalar utan att veta vad man får, som i ett lotteri. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Man betalar utan att veta vad man får, som i ett lotteri. Det är ledtråden. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Lär man sig engelska av att spela?",
         source: "Informerande artikel",
@@ -553,6 +579,19 @@ export const DEL3: PartDefinition = {
           ]),
         ),
       ],
+      // Ur minnet: mellan raderna från del 2, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "mellan_raderna",
+        prompt: "Vad kan man förstå av att kommunerna vill ge träden bättre växtplatser?",
+        options: [
+          { id: "A", text: "Att det finns för många träd i städerna.", isCorrect: false },
+          { id: "B", text: "Att träden växer för fort.", isCorrect: false },
+          { id: "C", text: "Att träden i dag har för lite plats för att må bra.", isCorrect: true },
+        ],
+        correctFeedback: "Rätt. Det står inte rakt ut, men rötterna får lite plats och träden har det tufft. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Rötterna får lite plats och träden har det tufft. Då förstår man varför de behöver bättre växtplatser. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
       recallText: {
         title: "Plasten i havet",
         source: "Informerande artikel",
