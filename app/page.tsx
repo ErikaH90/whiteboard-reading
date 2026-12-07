@@ -1869,7 +1869,6 @@ export default function CompleteWhiteboardSystem() {
             {/* Rutan är nästan tom medan texten läses */}
             {boardStage === "listening_blank" && (
               <div className="space-y-3">
-                {figure && <MissionCard figure={figure} full />}
                 <h2 className="text-lg font-bold text-zinc-900">
                   {supportFree || (audioUnlocked && !isPlayingAudio)
                     ? "Läs texten"
@@ -1916,14 +1915,15 @@ export default function CompleteWhiteboardSystem() {
                 {/* Rubrik för steget */}
                 {!eddaSpeaking &&
                   (figure ? (
-                    // Kortet står kvar i litet format. Punkterna visas när figuren byts på samma text.
+                    // Uppdraget visas först när texten är läst, aldrig medan Edda läser upp
+                    // den: eleven ska inte behöva läsa kortet och lyssna samtidigt. Punkterna
+                    // visas när uppdraget är nytt, sedan står kortet kvar i litet format.
                     <MissionCard
                       figure={figure}
                       full={
                         boardStage === "active_task" &&
                         attempts === 0 &&
-                        isNewMission(step, steps[stepIndex - 1]) &&
-                        steps[stepIndex - 1]?.textKey === step.textKey
+                        isNewMission(step, steps[stepIndex - 1])
                       }
                     />
                   ) : (
