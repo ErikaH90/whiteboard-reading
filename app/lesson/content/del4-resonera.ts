@@ -43,6 +43,10 @@ export const DEL4: PartDefinition = {
   goal: "Föra utvecklade och välutvecklade resonemang om en text: hitta, tolka, analysera och sätta in i ett sammanhang.",
   bridge:
     "Du kan redan hitta det viktigaste i en text. Nu använder du det som stöd när du resonerar, för det är så du visar att du har förstått.",
+  exam: {
+    say: "På nationella provet ger de längsta svaren flest poäng. Där ska du resonera och stödja dig på texten, och det är det du tränar nu.",
+    short: "På provet: resonemangen ger flest poäng.",
+  },
 
   // --------------------------------------------------------------------------
   // MODELLERING

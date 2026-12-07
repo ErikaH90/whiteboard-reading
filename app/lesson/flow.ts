@@ -467,7 +467,8 @@ export function buildSteps(interest: Interest): LessonStep[] {
     // Edda börjar med syftet och kopplingen till det eleven redan kan
     const withBridge = (task: ThinkAloudTask): ThinkAloudTask => ({
       ...task,
-      intro: `${part.bridge}\n\n${task.intro}`,
+      // Syftet först, sedan varför: vad eleven ska klara på nationella provet
+      intro: `${part.bridge} ${part.exam.say}\n\n${task.intro}`,
     });
     // Har delen ett steg för det Edda gör innan hon läser kommer det först
     if (part.model.before) {

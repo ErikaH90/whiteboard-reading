@@ -20,6 +20,8 @@ export type Figure = {
   say: string;
   /** Vad figuren gör, i några få ord. Visas när figurerna presenteras vid starten. */
   short: string;
+  /** Varför eleven tränar det: vad som väntar på nationella provet. Sägs av Edda. */
+  why: string;
 };
 
 export const FIGURES: Record<FigureId, Figure> = {
@@ -31,6 +33,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     question: "Vad står det rakt ut i texten?",
     say: "Nu läser du som Detektiven. Leta efter det som står rakt ut i texten.",
     short: "hittar det som står rakt ut",
+    why: "På nationella provet finns frågor där svaret står rakt ut i texten. De poängen ska du inte tappa.",
   },
   pusslaren: {
     id: "pusslaren",
@@ -40,6 +43,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     question: "Vad kan jag förstå av ledtrådarna?",
     say: "Nu läser du som Pusslaren. Samma text, nytt mål: lägg ihop ledtrådarna och förstå det som inte står rakt ut.",
     short: "lägger ihop ledtrådar",
+    why: "På nationella provet står svaret ofta inte rakt ut. Då måste du lägga ihop ledtrådar, precis som nu.",
   },
   analytikern: {
     id: "analytikern",
@@ -49,6 +53,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     question: "Vad betyder det när jag ser helheten?",
     say: "Nu läser du som Analytikern. Knyt ihop det som står på olika ställen i texten och se helheten.",
     short: "ser helheten",
+    why: "På nationella provet ska du kunna se helheten i en lång text och resonera om den. Det tränar du nu.",
   },
   journalisten: {
     id: "journalisten",
@@ -58,6 +63,7 @@ export const FIGURES: Record<FigureId, Figure> = {
     question: "Hur är texten skriven, och varför?",
     say: "Nu läser du som Journalisten. Granska vem som har skrivit texten och vad den vill.",
     short: "granskar vem som skriver, och varför",
+    why: "På nationella provet får du frågor om varför en text är skriven som den är. Därför tränar du på att se vad texten vill.",
   },
 };
 

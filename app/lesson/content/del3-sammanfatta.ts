@@ -26,6 +26,10 @@ export const DEL3: PartDefinition = {
   goal: "Skilja viktig information från detaljer och sammanfatta textens kärna med egna ord.",
   bridge:
     "Nu kan du hitta både det som står på raderna och det som står mellan dem. Det använder du här, när du väljer ut det viktigaste och sammanfattar.",
+  exam: {
+    say: "På nationella provet är texterna långa. Då måste du kunna säga det viktigaste med egna ord. Det tränar vi nu.",
+    short: "På provet: säga det viktigaste i en lång text.",
+  },
 
   // --------------------------------------------------------------------------
   // MODELLERING

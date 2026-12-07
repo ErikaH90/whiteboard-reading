@@ -6,6 +6,10 @@ export const DEL2: PartDefinition = {
   goal: "Välja lästeknik (skumläsa, sökläsa, närläsa), hitta det som står i texten och dra slutsatser om det som inte står rakt ut.",
   bridge:
     "I del 1 såg du vad en text vill. Nu tränar du på hur du hittar svaren: det som står rakt ut och det som står mellan raderna.",
+  exam: {
+    say: "På nationella provet finns både frågor där svaret står rakt ut och frågor där du måste dra en slutsats själv. Du behöver klara båda.",
+    short: "På provet: svar som står rakt ut, och svar du räknar ut.",
+  },
 
   // --------------------------------------------------------------------------
   // MODELLERING

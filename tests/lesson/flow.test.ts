@@ -455,3 +455,17 @@ describe("jämför två texter (analys med koppling till andra texter)", () => {
     expect(last.task.prompt).toMatch(/erfarenhet|samhället/);
   });
 });
+
+describe("målet hålls levande: nationella provet", () => {
+  it("säger i varje del vad eleven ska klara på provet, och visar det kort", () => {
+    const steps = buildSteps("sport");
+    for (const part of PARTS) {
+      expect(part.exam.say).toContain("nationella provet");
+      expect(part.exam.short.startsWith("På provet:")).toBe(true);
+      expect(part.exam.short.split(" ").length).toBeLessThanOrEqual(12);
+      const first = steps.find((s) => s.part === part.part && s.task.kind === "think_aloud")!;
+      if (first.task.kind !== "think_aloud") throw new Error("fel uppgiftstyp");
+      expect(first.task.intro).toContain(part.exam.say);
+    }
+  });
+});

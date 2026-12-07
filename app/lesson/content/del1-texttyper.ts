@@ -19,6 +19,10 @@ export const DEL1: PartDefinition = {
   goal: "Känna igen vad en sakprosatext vill (informera eller påverka) och visa det med drag ur texten.",
   bridge:
     "I den här delen lär du dig se vad en text vill: informera eller påverka. Då vet du hur du ska läsa den.",
+  exam: {
+    say: "På nationella provet får du frågor om vad en text vill och hur du ser det. Därför börjar vi här.",
+    short: "På provet: frågor om vad texten vill och hur det syns.",
+  },
 
   // --------------------------------------------------------------------------
   // MODELLERING

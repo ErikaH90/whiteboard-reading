@@ -215,6 +215,11 @@ export type PartDefinition = {
   goal: string;
   /** Edda säger syftet med delen och knyter an till det eleven redan kan. */
   bridge: string;
+  /**
+   * Varför delen tränas: vad eleven ska klara på nationella provet. `say` säger
+   * Edda när delen börjar, och `short` står som en kort rad under målet.
+   */
+  exam: { say: string; short: string };
   model: {
     text: ReadingText;
     /** Det Edda gör innan hon läser. Kommer före `thinkAloud` när det finns. */

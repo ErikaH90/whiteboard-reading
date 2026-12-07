@@ -284,7 +284,7 @@ function withExtras(base: LessonStep[], extras: { at: number; steps: LessonStep[
 function phaseIntro(step: LessonStep): string | null {
   switch (step.phase) {
     case "aterkallning":
-      return step.text ? "Ny text. Nu svarar du helt själv." : null;
+      return step.text ? "Ny text. Nu svarar du helt själv, som på provet." : null;
     case "diagnos":
       return `Lång text, fem frågor, inget stöd. Du har ${DIAGNOS_MINUTES} minuter. Poängen visar hur utförligt du ska svara.`;
     default:
@@ -647,7 +647,9 @@ export default function CompleteWhiteboardSystem() {
 
   /** Det Edda säger innan uppgiften: uppdraget när figuren är ny, och frågan om den ska sägas. */
   function taskIntro(s: LessonStep, previous: LessonStep | undefined): string {
-    const mission = isNewMission(s, previous) ? figureFor(s)?.say : "";
+    // Uppdraget och varför: vad eleven ska klara på nationella provet
+    const newFigure = isNewMission(s, previous) ? figureFor(s) : null;
+    const mission = newFigure ? `${newFigure.say} ${newFigure.why}` : "";
     const say =
       s.task.kind === "choice" || s.task.kind === "match"
         ? s.task.say
@@ -1605,7 +1607,12 @@ export default function CompleteWhiteboardSystem() {
     // Den som förbättrade sitt svar får höra att det var ansträngningen som gav resultat
     const reply = eddaReply(
       feedback,
-      `${passed && attempts > 0 ? `Du gav inte upp, och det gav resultat. ${say}` : say} ${cheer}`,
+      `${passed && attempts > 0 ? `Du gav inte upp, och det gav resultat. ${say}` : say} ${
+        // Ett godkänt svar helt utan stöd är precis det provet kräver
+        passed && step.phase === "aterkallning" && step.text
+          ? "Så här ska det gå till på nationella provet: du klarade det helt själv."
+          : ""
+      } ${cheer}`,
     );
     setBoardHistory((prev) => [...promptOnly(prev), answer, reply, ...cheerNote(cheer)]);
     setAttempts((a) => a + 1);
@@ -2134,6 +2141,7 @@ export default function CompleteWhiteboardSystem() {
                         <EddaSays>
                           <p className="font-bold">Målet</p>
                           <p>{partInfo.goal}</p>
+                          <p className="text-sm text-zinc-500">{partInfo.exam.short}</p>
                         </EddaSays>
                       )}
                       <button onClick={handleNextThought} className={PRIMARY}>

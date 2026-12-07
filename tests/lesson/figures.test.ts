@@ -23,6 +23,8 @@ describe("läsfigurerna", () => {
       expect(f.short.split(" ").length).toBeLessThanOrEqual(7);
       expect(f.say).toContain(f.name);
       expect(FIGURES_INTRO).toContain(f.name);
+      // Edda motiverar träningen med vad som väntar på nationella provet
+      expect(f.why).toContain("nationella provet");
     }
     expect(FIGURE_ORDER).toHaveLength(4);
   });
