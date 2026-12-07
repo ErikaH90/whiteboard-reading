@@ -111,6 +111,62 @@ export type MatchTask = {
   done: string;
 };
 
+/**
+ * Eleven svarar genom att klicka i texten i stället för att skriva. Tre
+ * varianter delar samma mekanik:
+ * - visa dragen (`kinds` finns): klicka på en mening och välj vilket drag den visar
+ * - ledtrådspussel (inga `kinds`): klicka på ledtrådarna som leder till Eddas slutsats
+ * - hitta kärnan (`mode: "core"`): klicka på det viktigaste i varje stycke
+ * Meningar som inte står i `items` är fel. Utan `kinds` räknas varje `kind`
+ * bara en gång, så att eleven måste hitta olika sorters ledtrådar.
+ */
+export type PickSpec = {
+  /** Frågan som står i rutan. */
+  prompt: string;
+  /** Så många meningar eleven ska hitta. */
+  need: number;
+  /** Namnen eleven väljer mellan. Saknas de räcker klicket. */
+  kinds?: string[];
+  /** Meningarna i grundtexten: en fras ur meningen och vad den visar. */
+  items: { phrase: string; kind: string }[];
+  /** Det Edda säger när eleven klickar på en mening som inte räknas. */
+  miss: string;
+  /** Kärnan: det eleven hittar blir gult, och resten tonas ned när allt är hittat. */
+  mode?: "core";
+  /** Det som står i rutan och det Edda säger när allt är hittat. */
+  done?: { board: string; say: string };
+};
+
+/**
+ * En klickuppgift som står för sig själv, till exempel "Edda har fel": Edda säger
+ * något som inte stämmer och eleven klickar på meningen som visar det.
+ */
+export type ClickTask = PickSpec & {
+  kind: "click";
+  category: QuestionCategory;
+  /** Det Edda säger innan uppgiften. */
+  say?: string;
+  done: { board: string; say: string };
+};
+
+/**
+ * Sortera: Edda markerar en mening i taget och eleven lägger den i en av två
+ * högar, till exempel fakta eller åsikt.
+ */
+export type SortTask = {
+  kind: "sort";
+  category: QuestionCategory;
+  prompt: string;
+  say?: string;
+  piles: [string, string];
+  /** Meningarna i grundtexten, i den ordning Edda markerar dem. */
+  items: { phrase: string; pile: 0 | 1 }[];
+  /** Det som står i rutan när eleven väljer fel hög. */
+  wrong: string;
+  /** Det som står och sägs när allt är sorterat. */
+  done: { board: string; say: string };
+};
+
 export type FreeTask = {
   kind: "free";
   category: QuestionCategory;
@@ -129,21 +185,24 @@ export type FreeTask = {
     /** Stödorden som står kvar på tavlan, med stället i texten hon pekar på. */
     points: { label: string; highlight?: string }[];
   };
+  /** Eleven svarar genom att klicka i texten i stället för att skriva. Se `PickSpec`. */
+  pick?: PickSpec;
   /**
-   * Eleven visar dragen genom att klicka i texten i stället för att skriva:
-   * hen klickar på en mening och väljer vilket drag den visar. Meningar som
-   * inte står i `items` är inga drag.
+   * Bygg resonemanget: innan eleven skriver väljer hen sida, klickar på ett
+   * belägg i texten och väljer förklaringen som binder ihop dem. Bara i träningen.
    */
-  pick?: {
-    /** Frågan som står i rutan. */
-    prompt: string;
-    /** Så många drag eleven ska hitta. */
-    need: number;
-    /** Namnen eleven väljer mellan. */
-    kinds: string[];
-    /** Dragen i grundtexten: en fras ur meningen och vilket drag den visar. */
-    items: { phrase: string; kind: string }[];
-    /** Det Edda säger när eleven klickar på en mening som inte är ett drag. */
+  build?: {
+    /** Det Edda säger innan första biten. */
+    say: string;
+    sides: {
+      /** Påståendet, som står på knappen. */
+      claim: string;
+      /** Fraser ur meningarna i grundtexten som stöder påståendet. */
+      evidence: string[];
+      /** Förklaringar att välja mellan. Exakt en binder ihop påstående och belägg. */
+      explain: { text: string; right: boolean }[];
+    }[];
+    /** Det Edda säger när eleven klickar på en mening som inte stöder påståendet. */
     miss: string;
   };
   /** Poäng på frågan, som på nationella provet. Visar hur utförligt svaret ska vara. */
@@ -183,11 +242,16 @@ export type MapTask = { kind: "map" };
 export type Task =
   | ChoiceTask
   | MatchTask
+  | ClickTask
+  | SortTask
   | FreeTask
   | ThinkAloudTask
   | InterestTask
   | MapTask
   | ResultTask;
+
+/** Uppgifterna i träningen: samma förmåga, prövad på flera sätt. */
+export type PracticeTask = ChoiceTask | FreeTask | MatchTask | ClickTask | SortTask;
 
 /** Innehåll som är specifikt för ett intresse inom en del. */
 export type ThemeContent = {
@@ -198,7 +262,7 @@ export type ThemeContent = {
    */
   thread: { practice: string; recall: string };
   practiceText: ReadingText;
-  practice: (ChoiceTask | FreeTask | MatchTask)[];
+  practice: PracticeTask[];
   recallText: ReadingText;
   recall: (ChoiceTask | FreeTask)[];
   /**

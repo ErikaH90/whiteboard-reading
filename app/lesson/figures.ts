@@ -90,9 +90,7 @@ export const FIGURE_FOR: Record<QuestionCategory, FigureId> = {
  */
 export function figureFor(step: LessonStep | undefined): Figure | null {
   if (!step || step.phase !== "traning") return null;
-  if (step.task.kind !== "choice" && step.task.kind !== "free" && step.task.kind !== "match") {
-    return null;
-  }
+  if (!("category" in step.task) || step.task.kind === "think_aloud") return null;
   return FIGURES[FIGURE_FOR[step.task.category]];
 }
 

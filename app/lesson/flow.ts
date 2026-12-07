@@ -197,7 +197,7 @@ export function adaptProfile(
 export function textCategories(steps: LessonStep[], textKey: string): QuestionCategory[] {
   const found = steps.flatMap((s) =>
     s.textKey === textKey &&
-    (s.task.kind === "choice" || s.task.kind === "free" || s.task.kind === "match")
+    "category" in s.task && s.task.kind !== "think_aloud"
       ? [s.task.category]
       : [],
   );
@@ -522,11 +522,15 @@ export function buildSteps(interest: Interest): LessonStep[] {
       },
     );
 
-    // Rubrikparningen har ett eget id, så att frågornas nummer ligger fast
+    // Klick- och sorteringsuppgifterna har egna id:n, så att frågornas nummer ligger fast
+    const ownId = { match: "rubriker", click: "edda", sort: "sortera" } as const;
     let numbered = 0;
     theme.practice.forEach((task) =>
       steps.push({
-        id: task.kind === "match" ? `${practiceKey}_rubriker` : `${practiceKey}_${++numbered}`,
+        id:
+          task.kind === "choice" || task.kind === "free"
+            ? `${practiceKey}_${++numbered}`
+            : `${practiceKey}_${ownId[task.kind]}`,
         bridge: theme.thread.practice,
         part: p,
         partTitle,

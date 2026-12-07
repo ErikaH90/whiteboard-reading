@@ -6,11 +6,15 @@ function reasoningTask(
   withSupport: boolean,
   hint?: FreeTask["hint"],
   remodel?: FreeTask["remodel"],
+  build?: FreeTask["build"],
 ): FreeTask {
   return {
     kind: "free",
     category: "resonera",
-    prompt: withSupport
+    // När eleven bygger resonemanget bit för bit räcker frågan: bitarna visar vad som ska med
+    prompt: build
+      ? question
+      : withSupport
       ? `${question} Ta ställning och stöd dig på texten. Resonera i minst två led (t.ex. 'eftersom' och 'vilket leder till'). Ta gärna upp andra sidan och sätt in det i ett större sammanhang.`
       : `${question} För ett utvecklat resonemang med stöd i texten. Koppla gärna till egna erfarenheter eller till samhället.`,
     placeholder: withSupport
@@ -19,6 +23,7 @@ function reasoningTask(
     rubric: `Eleven tar ställning; använder belägg från texten (${rubricEvidence}); förklarar orsak och följd i minst två led med bindeord; väger gärna in motargument/andra sidan och sätter gärna in frågan i ett större sammanhang utanför texten.`,
     hint: withSupport ? hint : undefined,
     remodel: withSupport ? remodel : undefined,
+    build: withSupport ? build : undefined,
     fallbackFeedback:
       "Kontrollera att du har: påstående → belägg ur texten → vad det betyder → orsak och följd (eftersom, vilket leder till) → andra sidan (samtidigt) → ett större sammanhang.",
   };
@@ -236,6 +241,23 @@ export const DEL4: PartDefinition = {
             highlight: "förslitningsskador",
           },
         },
+        // Edda har fel: hon missar att texten har en andra sida
+        {
+          kind: "click",
+          category: "resonera",
+          prompt: "Edda säger: Enligt texten är det alltid fel att satsa tidigt. Klicka på en mening som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: enligt texten är det alltid fel att satsa tidigt. Hitta en mening som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "når toppen tidigt", kind: "Beviset" },
+            { phrase: "svårt att vänta med att satsa", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter den andra sidan.",
+          done: {
+            board: "Du hittade andra sidan.",
+            say: "Där fick du mig. Texten har en andra sida. Den som tar med andra sidan resonerar på en högre nivå.",
+          },
+        },
         reasoningTask(
           "Borde barn prova många idrotter i stället för att satsa på en?",
           "förslitningsskador, många slutar för att det inte är roligt, elitidrottare provade flera idrotter, undantag som gymnastik/konståkning",
@@ -251,6 +273,30 @@ export const DEL4: PartDefinition = {
               { label: "Belägg", highlight: "många av dem höll på med flera olika idrotter som barn" },
               { label: "Förklaring", highlight: "en bred rörelseförmåga" },
               { label: "Andra sidan", highlight: "där man ofta når toppen tidigt" },
+            ],
+          },
+          {
+            say: "Vi bygger svaret bit för bit. Först: vad tycker du?",
+            miss: "Den meningen stöder inte ditt påstående. Leta efter något som talar för din sida.",
+            sides: [
+              {
+                claim: "Barn bör prova många idrotter",
+                evidence: ["förslitningsskador", "slutar dessutom innan de har fyllt femton", "flera olika idrotter som barn", "bred rörelseförmåga"],
+                explain: [
+                  { text: "Eftersom den som provar flera idrotter belastar kroppen på olika sätt och har roligt, fortsätter fler att idrotta.", right: true },
+                  { text: "I texten står det att forskare varnar.", right: false },
+                  { text: "Det är helt enkelt bäst så.", right: false },
+                ],
+              },
+              {
+                claim: "Barn bör få satsa på en idrott",
+                evidence: ["når toppen tidigt", "svårt att vänta med att satsa"],
+                explain: [
+                  { text: "Eftersom man i vissa idrotter når toppen tidigt hinner den som väntar inte ikapp, vilket leder till att chansen går förlorad.", right: true },
+                  { text: "I texten står det om gymnastik och konståkning.", right: false },
+                  { text: "Alla barn vill ju bli proffs.", right: false },
+                ],
+              },
             ],
           },
         ),
@@ -343,6 +389,23 @@ export const DEL4: PartDefinition = {
             highlight: "spelen är byggda för att man ska vilja fortsätta",
           },
         },
+        // Edda har fel: hon missar att texten har en andra sida
+        {
+          kind: "click",
+          category: "resonera",
+          prompt: "Edda säger: Alla i texten vill ha en gräns för spelandet. Klicka på en mening som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: alla i texten vill ha en gräns för spelandet. Hitta en mening som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "föräldrarnas ansvar", kind: "Beviset" },
+            { phrase: "socialt och lärorikt", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter den andra sidan.",
+          done: {
+            board: "Du hittade andra sidan.",
+            say: "Där fick du mig. Texten har en andra sida. Den som tar med andra sidan resonerar på en högre nivå.",
+          },
+        },
         reasoningTask(
           "Borde det finnas en lag som begränsar hur mycket unga får spela?",
           "sömn/skola/träning blir lidande, svårt att sluta, föräldrarnas ansvar, socialt och lärorikt, spärrar kringgås, forskare: det viktiga är om spelandet tränger undan annat",
@@ -358,6 +421,30 @@ export const DEL4: PartDefinition = {
               { label: "Belägg", highlight: "det viktiga inte är antalet timmar" },
               { label: "Förklaring", highlight: "om spelandet tränger undan annat" },
               { label: "Andra sidan", highlight: "det är svårt att sluta själv" },
+            ],
+          },
+          {
+            say: "Vi bygger svaret bit för bit. Först: vad tycker du?",
+            miss: "Den meningen stöder inte ditt påstående. Leta efter något som talar för din sida.",
+            sides: [
+              {
+                claim: "Det behövs en gräns",
+                evidence: ["sömn, skola och träning blir lidande", "svårt att sluta själv"],
+                explain: [
+                  { text: "Eftersom spelen är byggda för att man ska fortsätta klarar många inte att sluta själva, vilket leder till att sömn och skola blir lidande.", right: true },
+                  { text: "I texten står det att Kina har regler.", right: false },
+                  { text: "Spel är dåligt, det vet alla.", right: false },
+                ],
+              },
+              {
+                claim: "Det behövs ingen gräns",
+                evidence: ["föräldrarnas ansvar", "socialt och lärorikt", "det viktiga inte är antalet timmar"],
+                explain: [
+                  { text: "Eftersom det viktiga är om spelandet tränger undan annat träffar en timgräns fel, vilket leder till att den inte hjälper dem som behöver det.", right: true },
+                  { text: "I texten står det att forskare är oeniga.", right: false },
+                  { text: "Unga ska få bestämma själva, så är det bara.", right: false },
+                ],
+              },
             ],
           },
         ),
@@ -451,6 +538,23 @@ export const DEL4: PartDefinition = {
             highlight: "de håller landskapet öppet",
           },
         },
+        // Edda har fel: hon missar att texten har en andra sida
+        {
+          kind: "click",
+          category: "resonera",
+          prompt: "Edda säger: Enligt texten gör betande djur bara skada. Klicka på en mening som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: enligt texten gör betande djur bara skada. Hitta en mening som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "de håller landskapet öppet", kind: "Beviset" },
+            { phrase: "växer många ängar igen", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter den andra sidan.",
+          done: {
+            board: "Du hittade andra sidan.",
+            say: "Där fick du mig. Texten har en andra sida. Den som tar med andra sidan resonerar på en högre nivå.",
+          },
+        },
         reasoningTask(
           "Borde vi äta mindre kött?",
           "nötkött ger stora utsläpp/metan, baljväxter minskar utsläppen och är bra för hälsan, betande djur håller landskapet öppet och skyddar ängarnas arter, mellanvägen mindre men bättre kött",
@@ -466,6 +570,30 @@ export const DEL4: PartDefinition = {
               { label: "Belägg", highlight: "nötkött ger stora utsläpp av växthusgaser" },
               { label: "Förklaring", highlight: "kor bildar metan" },
               { label: "Andra sidan", highlight: "de håller landskapet öppet" },
+            ],
+          },
+          {
+            say: "Vi bygger svaret bit för bit. Först: vad tycker du?",
+            miss: "Den meningen stöder inte ditt påstående. Leta efter något som talar för din sida.",
+            sides: [
+              {
+                claim: "Vi bör äta mindre kött",
+                evidence: ["stora utsläpp av växthusgaser", "minska utsläppen", "mindre men bättre kött"],
+                explain: [
+                  { text: "Eftersom kor bildar metan ger mindre nötkött lägre utsläpp, vilket leder till att klimatet påverkas mindre.", right: true },
+                  { text: "I texten står det att maten är en het fråga.", right: false },
+                  { text: "Kött är dåligt, så är det bara.", right: false },
+                ],
+              },
+              {
+                claim: "Betande djur behövs",
+                evidence: ["de håller landskapet öppet", "växer många ängar igen", "mindre men bättre kött"],
+                explain: [
+                  { text: "Eftersom ängarna växer igen utan djur som betar försvinner växter och insekter, vilket leder till en fattigare natur.", right: true },
+                  { text: "I texten står det att kor och får betar.", right: false },
+                  { text: "Kött är gott, och det räcker som skäl.", right: false },
+                ],
+              },
             ],
           },
         ),

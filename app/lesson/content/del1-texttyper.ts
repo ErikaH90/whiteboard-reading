@@ -153,6 +153,24 @@ export const DEL1: PartDefinition = {
             highlight: "Därför kräver vi",
           },
         },
+        // Sortera: Edda markerar en mening i taget
+        {
+          kind: "sort",
+          category: "texttyp",
+          prompt: "Fakta eller åsikt?",
+          say: "Nu sorterar du. Jag markerar en mening i taget. Är den fakta eller åsikt?",
+          piles: ["Fakta", "Åsikt"],
+          items: [
+            { phrase: "Alla barn borde få chansen att idrotta", pile: 1 },
+            { phrase: "Ändå kostar en säsong", pile: 0 },
+            { phrase: "Det är orimligt.", pile: 1 },
+          ],
+          wrong: "Fakta går att kontrollera. En åsikt är något någon tycker.",
+          done: {
+            board: "Mest åsikter. Så ser en debattartikel ut.",
+            say: "Två åsikter och ett faktum. I en debattartikel är åsikterna många, och fakta används som stöd.",
+          },
+        },
         {
           kind: "free",
           category: "texttyp",
@@ -254,6 +272,24 @@ export const DEL1: PartDefinition = {
           hint: {
             text: "Tar skribenten själv ställning? Titta på vem som uttrycker en åsikt: är det skribenten eller någon som citeras?",
             highlight: "säger rektor Amir Haddad",
+          },
+        },
+        // Sortera: Edda markerar en mening i taget
+        {
+          kind: "sort",
+          category: "texttyp",
+          prompt: "Vem är det som talar?",
+          say: "Nu sorterar du. Jag markerar en mening i taget. Är det reportern som berättar, eller någon som uttalar sig?",
+          piles: ["Reportern berättar", "Någon uttalar sig"],
+          items: [
+            { phrase: "Från och med hösten", pile: 0 },
+            { phrase: "Många tror att e-sport", pile: 1 },
+            { phrase: "Utbildningen omfattar fem timmar", pile: 0 },
+          ],
+          wrong: "Titta efter ett pratminus och ordet säger.",
+          done: {
+            board: "Fakta från reportern, åsikter i citat.",
+            say: "Reportern håller sig till fakta. Det någon tycker står i ett citat med namn. Så ser en nyhetsartikel ut.",
           },
         },
         {
@@ -359,6 +395,24 @@ export const DEL1: PartDefinition = {
           hint: {
             text: "Handlar texten om något som just har hänt, om en åsikt eller om hur något fungerar?",
             highlight: "vilket gör att växterna kan bilda frukt och frön",
+          },
+        },
+        // Sortera: Edda markerar en mening i taget
+        {
+          kind: "sort",
+          category: "texttyp",
+          prompt: "Fakta eller åsikt?",
+          say: "Nu sorterar du. Jag markerar en mening i taget. Är den fakta eller åsikt?",
+          piles: ["Fakta", "Åsikt"],
+          items: [
+            { phrase: "Ungefär en tredjedel", pile: 0 },
+            { phrase: "nästan 300 olika arter", pile: 0 },
+            { phrase: "De flesta lever ensamma", pile: 0 },
+          ],
+          wrong: "Fakta går att kontrollera. En åsikt är något någon tycker.",
+          done: {
+            board: "Bara fakta, inga åsikter.",
+            say: "Tre fakta och ingen åsikt. Skribenten tycker ingenting. Så ser en faktatext ut.",
           },
         },
         {

@@ -163,6 +163,8 @@ describe("träning: hjälpen kommer utan att eleven ber om den", () => {
       const t = s.task;
       // Rubrikparningen stöttar på sitt eget sätt: Edda markerar ett stycke i taget
       if (t.kind === "match") return;
+      // Klick- och sorteringsuppgifterna svarar direkt när eleven klickar fel
+      if (t.kind === "click" || t.kind === "sort") return;
       if (t.kind !== "choice" && t.kind !== "free") throw new Error("fel uppgiftstyp");
       expect(t.hint?.text.trim().length).toBeGreaterThan(0);
       if (t.kind === "free") {
@@ -309,32 +311,169 @@ describe("röd tråd inom kapitlet", () => {
   });
 });
 
-describe("visa dragen genom att klicka (del 1)", () => {
+describe("svara genom att klicka i texten i stället för att skriva", () => {
   const picks = allSteps.filter((s) => s.task.kind === "free" && s.task.pick);
+  const pickOf = (s: (typeof picks)[number]) => (s.task.kind === "free" ? s.task.pick! : undefined)!;
 
-  it("gäller frågan om två drag i träningen, för alla tre intressena", () => {
-    expect(picks).toHaveLength(INTERESTS.length);
+  it("gäller skrivuppgiften i träningen i del 1, 2 och 3, för alla tre intressena", () => {
+    for (const part of [1, 2, 3]) {
+      expect(picks.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
+    }
+    for (const s of picks) expect(s.phase).toBe("traning");
+  });
+
+  it("del 1 namnger dragen, del 2 är ledtrådspussel och del 3 hittar kärnan", () => {
     for (const s of picks) {
-      expect(s.phase).toBe("traning");
-      expect(s.part).toBe(1);
+      const pick = pickOf(s);
+      expect(!!pick.kinds, s.id).toBe(s.part === 1);
+      expect(pick.mode === "core", s.id).toBe(s.part === 3);
+      if (s.part !== 1) expect(pick.done?.say.trim().length, s.id).toBeGreaterThan(0);
     }
   });
 
-  it.each(picks.map((s) => [label(s), s] as const))("%s: varje drag står i en egen mening i grundtexten", (_, s) => {
-    if (s.task.kind !== "free" || !s.task.pick) return;
-    const pick = s.task.pick;
+  it.each(picks.map((s) => [label(s), s] as const))("%s: varje träff står i en egen mening i grundtexten", (_, s) => {
+    const pick = pickOf(s);
     const sentences = s.text!.paragraphs.flatMap(sentencesOf);
-    expect(pick.items.length).toBeGreaterThanOrEqual(pick.need);
     const hit = new Set<string>();
     for (const item of pick.items) {
       const found = sentences.filter((sentence) => sentence.includes(item.phrase));
       expect(found, item.phrase).toHaveLength(1);
       expect(hit.has(found[0]), item.phrase).toBe(false);
       hit.add(found[0]);
-      expect(pick.kinds, item.kind).toContain(item.kind);
+      if (pick.kinds) expect(pick.kinds, item.kind).toContain(item.kind);
     }
-    // Det finns alltid minst ett namn att välja bort
-    expect(new Set(pick.items.map((i) => i.kind)).size).toBeLessThan(pick.kinds.length);
+    const kinds = new Set(pick.items.map((i) => i.kind));
+    if (pick.kinds) {
+      expect(pick.items.length).toBeGreaterThanOrEqual(pick.need);
+      // Det finns alltid minst ett namn att välja bort
+      expect(kinds.size).toBeLessThan(pick.kinds.length);
+    } else {
+      // Varje sorts ledtråd räknas en gång, så det måste finnas tillräckligt många sorter
+      expect(kinds.size).toBeGreaterThanOrEqual(pick.need);
+      // Det går att klicka fel: minst en mening i grundtexten räknas inte
+      expect(hit.size).toBeLessThan(sentences.length);
+    }
     expect(pick.prompt).toMatch(/Klicka/);
+  });
+
+  it("hitta kärnan kräver en mening ur varje stycke", () => {
+    for (const s of picks.filter((x) => x.part === 3)) {
+      const pick = pickOf(s);
+      expect(pick.need).toBe(s.text!.paragraphs.length);
+      const perKind = new Map<string, Set<number>>();
+      for (const item of pick.items) {
+        const at = s.text!.paragraphs.findIndex((p) => p.includes(item.phrase));
+        perKind.set(item.kind, (perKind.get(item.kind) ?? new Set()).add(at));
+      }
+      // En sort hör till ett stycke, utom när ämnet och första poängen delar stycke
+      expect(perKind.size).toBe(pick.need);
+    }
+  });
+
+  it("ersätter aldrig skrivandet i faser utan stöd", () => {
+    for (const s of allSteps) {
+      if (s.phase === "traning" || s.task.kind !== "free") continue;
+      expect(s.task.pick, s.id).toBeUndefined();
+    }
+  });
+});
+
+describe("träningen prövar samma förmåga på flera sätt", () => {
+  const practice = allSteps.filter((s) => s.phase === "traning" && !s.extra);
+  const form = (s: (typeof practice)[number]) => {
+    const t = s.task;
+    if (t.kind === "choice") return t.click ? "klicka svaret" : "flerval";
+    if (t.kind === "free") return t.pick ? "klicka i texten" : t.build ? "bygg och skriv" : "skriv";
+    return t.kind;
+  };
+
+  it("har minst tre olika arbetssätt per del och intresse", () => {
+    for (const { id: interest } of INTERESTS) {
+      for (const part of [1, 2, 3, 4]) {
+        const forms = new Set(
+          practice.filter((s) => s.part === part && s.id.includes(`_${interest}_`)).map(form),
+        );
+        expect(forms.size, `del ${part} ${interest}: ${[...forms].join(", ")}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("låter skrivuppgifternas id ligga fast när nya övningar läggs till", () => {
+    for (const s of practice) {
+      if (s.task.kind === "click") expect(s.id).toMatch(/_edda$/);
+      if (s.task.kind === "sort") expect(s.id).toMatch(/_sortera$/);
+    }
+    expect(new Set(practice.map((s) => s.id)).size).toBe(practice.length);
+  });
+
+  const clicks = practice.filter((s) => s.task.kind === "click");
+  it("har Edda har fel i del 2, 3 och 4", () => {
+    for (const part of [2, 3, 4]) {
+      expect(clicks.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
+    }
+  });
+
+  it.each(clicks.map((s) => [label(s), s] as const))("%s: beviset står i grundtexten och går att missa", (_, s) => {
+    if (s.task.kind !== "click") return;
+    const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+    const hit = new Set<string>();
+    for (const item of s.task.items) {
+      const found = sentences.filter((sentence) => sentence.includes(item.phrase));
+      expect(found, item.phrase).toHaveLength(1);
+      hit.add(found[0]);
+    }
+    expect(hit.size).toBeLessThan(sentences.length);
+    expect(s.task.prompt).toMatch(/Klicka/);
+    expect(s.task.say).toMatch(/jag har fel/);
+  });
+
+  const sorts = practice.filter((s) => s.task.kind === "sort");
+  it("har en sortering i del 1 för varje intresse", () => {
+    expect(sorts).toHaveLength(INTERESTS.length);
+    for (const s of sorts) expect(s.part).toBe(1);
+  });
+
+  it.each(sorts.map((s) => [label(s), s] as const))("%s: varje mening står en gång i grundtexten", (_, s) => {
+    if (s.task.kind !== "sort") return;
+    const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+    expect(s.task.items.length).toBeGreaterThanOrEqual(3);
+    const hit = new Set<string>();
+    for (const item of s.task.items) {
+      const found = sentences.filter((sentence) => sentence.includes(item.phrase));
+      expect(found, item.phrase).toHaveLength(1);
+      expect(hit.has(found[0]), item.phrase).toBe(false);
+      hit.add(found[0]);
+    }
+    expect(new Set(s.task.piles).size).toBe(2);
+  });
+
+  const builds = practice.filter((s) => s.task.kind === "free" && s.task.build);
+  it("bygger resonemanget före skrivandet i del 4, för varje intresse", () => {
+    expect(builds).toHaveLength(INTERESTS.length);
+    for (const s of builds) expect(s.part).toBe(4);
+  });
+
+  it.each(builds.map((s) => [label(s), s] as const))("%s: två sidor med belägg i texten och en förklaring som håller", (_, s) => {
+    if (s.task.kind !== "free" || !s.task.build) return;
+    const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+    expect(s.task.build.sides).toHaveLength(2);
+    for (const side of s.task.build.sides) {
+      expect(side.claim.length).toBeLessThanOrEqual(34);
+      expect(side.evidence.length).toBeGreaterThanOrEqual(2);
+      for (const phrase of side.evidence) {
+        expect(sentences.some((sentence) => sentence.includes(phrase)), phrase).toBe(true);
+      }
+      const right = side.explain.filter((e) => e.right);
+      expect(right).toHaveLength(1);
+      expect(right[0].text).toMatch(/eftersom/i);
+      for (const wrong of side.explain.filter((e) => !e.right)) expect(wrong.text).not.toMatch(/eftersom/i);
+    }
+  });
+
+  it("bygger aldrig resonemanget åt eleven i faser utan stöd", () => {
+    for (const s of allSteps) {
+      if (s.phase === "traning" || s.task.kind !== "free") continue;
+      expect(s.task.build, s.id).toBeUndefined();
+    }
   });
 });

@@ -214,6 +214,22 @@ export const DEL2: PartDefinition = {
             highlight: "Elin var tretton år",
           },
         },
+        // Edda har fel: eleven kontrollerar hennes svar mot texten
+        {
+          kind: "click",
+          category: "pa_raderna",
+          prompt: "Edda säger: Elin gillade inte att stå i mål. Klicka på meningen som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: Elin ville sluta för att hon inte gillade att stå i mål. Hitta meningen som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "Jag älskade att stå i mål", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter vad Elin själv säger.",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. Elin älskade att stå i mål. Så kontrollerar man ett svar mot texten.",
+          },
+        },
         {
           kind: "choice",
           category: "mellan_raderna",
@@ -249,6 +265,22 @@ export const DEL2: PartDefinition = {
                 { label: "Efter", highlight: "Ett halvår senare var Elin lagkapten." },
               ],
             },
+          // Ledtrådspussel: Edda säger slutsatsen, eleven hittar ledtrådarna
+          pick: {
+            prompt: "Johan fick Elin att bli en del av laget. Klicka på tre ledtrådar som visar det.",
+            need: 3,
+            items: [
+              { phrase: "pratade ingen med henne", kind: "Före" },
+              { phrase: "märkte att något var fel", kind: "Johan märker" },
+              { phrase: "byta omklädningsrum i par", kind: "Johan ändrar" },
+              { phrase: "Ett halvår senare var Elin lagkapten", kind: "Efter" },
+            ],
+            miss: "Den meningen visar inte det. Leta efter hur det var före, vad Johan gjorde och hur det gick.",
+            done: {
+              board: "Tre ledtrådar blev en slutsats.",
+              say: "Ingen av meningarna säger slutsatsen rakt ut. Men tillsammans visar de den. Så läser man mellan raderna.",
+            },
+          },
           hint: {
             text: "Jämför hur det var före och efter att Johan ändrade något. Vad hände med Elin?",
             highlight: "Ett halvår senare var Elin lagkapten.",
@@ -342,6 +374,22 @@ export const DEL2: PartDefinition = {
             highlight: "De bor i fyra olika länder",
           },
         },
+        // Edda har fel: eleven kontrollerar hennes svar mot texten
+        {
+          kind: "click",
+          category: "pa_raderna",
+          prompt: "Edda säger: Laget pratar svenska med varandra. Klicka på meningen som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: laget pratar svenska med varandra. Hitta meningen som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "Vi pratar engelska med varandra", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter vad Noah säger om språket.",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. De pratar engelska. Så kontrollerar man ett svar mot texten.",
+          },
+        },
         {
           kind: "choice",
           category: "mellan_raderna",
@@ -380,6 +428,21 @@ export const DEL2: PartDefinition = {
                 { label: "De delar segern", highlight: "skickade de honom en video från segern" },
               ],
             },
+          // Ledtrådspussel: Edda säger slutsatsen, eleven hittar ledtrådarna
+          pick: {
+            prompt: "Vännerna i laget bryr sig om varandra på riktigt. Klicka på två ledtrådar som visar det.",
+            need: 2,
+            items: [
+              { phrase: "loggar fem tonåringar in på samma server", kind: "De ses varje vecka" },
+              { phrase: "skrattar Noah", kind: "De skämtar ihop" },
+              { phrase: "utan att klaga", kind: "De delar segern" },
+            ],
+            miss: "Den meningen visar inte hur de är mot varandra. Leta efter något de gör ihop eller för varandra.",
+            done: {
+              board: "Två ledtrådar blev en slutsats.",
+              say: "Det står aldrig att de är goda vänner. Men det de gör för varandra visar det. Så läser man mellan raderna.",
+            },
+          },
           hint: {
             text: "Leta efter saker de GÖR för varandra. Vad säger de om vänskapen?",
             highlight: "skickade de honom en video från segern",
@@ -468,6 +531,22 @@ export const DEL2: PartDefinition = {
             highlight: "vandrade några vargar in från Finland och Ryssland",
           },
         },
+        // Edda har fel: eleven kontrollerar hennes svar mot texten
+        {
+          kind: "click",
+          category: "pa_raderna",
+          prompt: "Edda säger: Det har alltid funnits gott om varg i Sverige. Klicka på meningen som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: det har alltid funnits gott om varg i Sverige. Hitta meningen som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "nästan utrotad", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter hur det var förr.",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. Vargen var nästan utrotad. Så kontrollerar man ett svar mot texten.",
+          },
+        },
         {
           kind: "choice",
           category: "mellan_raderna",
@@ -507,6 +586,22 @@ export const DEL2: PartDefinition = {
                 { label: "Turisterna: en upplevelse", highlight: "åker turister långt" },
               ],
             },
+          // Ledtrådspussel: Edda säger slutsatsen, eleven hittar en ledtråd från varje sida
+          pick: {
+            prompt: "Vargen väcker helt olika känslor hos olika människor. Klicka på en ledtråd från varje sida.",
+            need: 2,
+            items: [
+              { phrase: "nytt elstängsel", kind: "Karin: ett hot" },
+              { phrase: "tre döda lamm", kind: "Karin: ett hot" },
+              { phrase: "sover jag dåligt", kind: "Karin: ett hot" },
+              { phrase: "åker turister långt", kind: "Turisterna: en upplevelse" },
+            ],
+            miss: "Den meningen handlar om vargens historia. Leta efter vad människor känner inför vargen.",
+            done: {
+              board: "Två sidor blev en slutsats.",
+              say: "Karin är rädd om sina lamm, och turisterna reser långt för att höra vargen. Det står aldrig att människor tycker olika. Det syns när de två står bredvid varandra.",
+            },
+          },
           hint: {
             text: "Ordet 'Samtidigt' visar en kontrast. Vad tycker Karin om vargen, och vad tycker turisterna?",
             highlight: "Samtidigt",

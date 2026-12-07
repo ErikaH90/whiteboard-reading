@@ -4,7 +4,30 @@ const summaryTemplateHint: Hint = {
   text: "Använd mallen: 'Texten handlar om ... Vissa menar att ... medan andra ... Just nu ...' Stryk exempel och detaljer.",
 };
 
-function summaryTask(rubric: string, withSupport: boolean, remodel?: FreeTask["remodel"]): FreeTask {
+/**
+ * Hitta kärnan: i träningen klickar eleven på det viktigaste i varje stycke i
+ * stället för att skriva. Det gula som står kvar är stommen i en sammanfattning.
+ */
+function corePick(items: { phrase: string; kind: string }[]): FreeTask["pick"] {
+  return {
+    prompt: "Klicka på det viktigaste i varje stycke.",
+    need: 4,
+    mode: "core",
+    items,
+    miss: "Den meningen är inte styckets huvudtanke. Vad vill stycket säga?",
+    done: {
+      board: "Det gula är textens kärna.",
+      say: "Nu är kärnan gul, en sak ur varje stycke. Resten är exempel och detaljer. Av det gula bygger du en sammanfattning.",
+    },
+  };
+}
+
+function summaryTask(
+  rubric: string,
+  withSupport: boolean,
+  remodel?: FreeTask["remodel"],
+  pick?: FreeTask["pick"],
+): FreeTask {
   return {
     kind: "free",
     category: "sammanfatta",
@@ -15,6 +38,7 @@ function summaryTask(rubric: string, withSupport: boolean, remodel?: FreeTask["r
     rubric,
     hint: withSupport ? summaryTemplateHint : undefined,
     remodel: withSupport ? remodel : undefined,
+    pick: withSupport ? pick : undefined,
     fallbackFeedback:
       "Kontrollera att du har med ämnet och huvudpoängerna, och att du har strukit detaljer och egna åsikter.",
   };
@@ -186,6 +210,23 @@ export const DEL3: PartDefinition = {
           headings: ["Regler utan vinnare", "Skälen bakom reglerna", "De som tycker annorlunda", "En fråga utan svar"],
           done: "Nu har varje stycke en rubrik. Rubrikerna är textens huvudtankar, och det är dem du bygger en sammanfattning av.",
         },
+        // Edda har fel: hennes sammanfattning stämmer inte med texten
+        {
+          kind: "click",
+          category: "sammanfatta",
+          prompt: "Edda sammanfattar: Alla är överens om att barn inte ska tävla. Klicka på en mening som visar att hon har fel.",
+          say: "Nu testar du mig. Min sammanfattning är: alla är överens om att barn inte ska tävla. Hitta en mening som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "Men alla håller inte med", kind: "Beviset" },
+            { phrase: "barn behöver lära sig att vinna och förlora", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Tycker verkligen alla likadant?",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. Jag glömde ena sidan. En sammanfattning måste ha med båda.",
+          },
+        },
         {
           kind: "choice",
           category: "sammanfatta",
@@ -224,6 +265,13 @@ export const DEL3: PartDefinition = {
               { label: "Läget nu", highlight: "diskuteras fortfarande" },
             ],
           },
+          corePick([
+            { phrase: "får barn under tolv år inte tävla om placeringar", kind: "Ämnet" },
+            { phrase: "barn ska ha roligt", kind: "Skälet för" },
+            { phrase: "Många barn slutar idrotta", kind: "Skälet för" },
+            { phrase: "barn behöver lära sig att vinna och förlora", kind: "Skälet emot" },
+            { phrase: "diskuteras fortfarande", kind: "Läget nu" },
+          ]),
         ),
       ],
       recallText: {
@@ -303,6 +351,22 @@ export const DEL3: PartDefinition = {
           headings: ["Vad en loot box är", "Kritiken mot lådorna", "Spelföretagens svar", "Nya regler i Sverige?"],
           done: "Nu har varje stycke en rubrik. Rubrikerna är textens huvudtankar, och det är dem du bygger en sammanfattning av.",
         },
+        // Edda har fel: hennes sammanfattning stämmer inte med texten
+        {
+          kind: "click",
+          category: "sammanfatta",
+          prompt: "Edda sammanfattar: Loot boxes är förbjudna i Sverige. Klicka på meningen som visar att hon har fel.",
+          say: "Nu testar du mig. Min sammanfattning är: loot boxes är förbjudna i Sverige. Hitta meningen som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "I Sverige diskuteras det", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter vad som gäller i Sverige.",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. Sverige diskuterar fortfarande. En sammanfattning får inte säga mer än texten.",
+          },
+        },
         {
           kind: "choice",
           category: "sammanfatta",
@@ -337,6 +401,13 @@ export const DEL3: PartDefinition = {
               { label: "Läget nu", highlight: "om det behövs nya regler" },
             ],
           },
+          corePick([
+            { phrase: "virtuella lådor med slumpmässigt innehåll", kind: "Ämnet" },
+            { phrase: "Man vet inte vad man får", kind: "Ämnet" },
+            { phrase: "fungerar som hasardspel", kind: "Kritiken" },
+            { phrase: "en frivillig del av spelet", kind: "Företagens svar" },
+            { phrase: "om det behövs nya regler", kind: "Läget nu" },
+          ]),
         ),
       ],
       recallText: {
@@ -412,6 +483,23 @@ export const DEL3: PartDefinition = {
           headings: ["Träden svalkar staden", "Vatten och välmående", "Ett tufft liv för träden", "Kommunernas plan"],
           done: "Nu har varje stycke en rubrik. Rubrikerna är textens huvudtankar, och det är dem du bygger en sammanfattning av.",
         },
+        // Edda har fel: hennes sammanfattning stämmer inte med texten
+        {
+          kind: "click",
+          category: "sammanfatta",
+          prompt: "Edda sammanfattar: Träd i städer klarar sig bra av sig själva. Klicka på en mening som visar att hon har fel.",
+          say: "Nu testar du mig. Min sammanfattning är: träd i städer klarar sig bra av sig själva. Hitta en mening som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "stadsträd har det tufft", kind: "Beviset" },
+            { phrase: "Rötterna får lite plats", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter hur träden har det.",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. Träden har det tufft. En sammanfattning måste ha med problemet också.",
+          },
+        },
         {
           kind: "choice",
           category: "sammanfatta",
@@ -454,6 +542,15 @@ export const DEL3: PartDefinition = {
               { label: "Läget nu", highlight: "plantera fler träd" },
             ],
           },
+          corePick([
+            { phrase: "Träd i städer gör mer än att se fina ut", kind: "Ämnet" },
+            { phrase: "De ger skugga", kind: "Nyttan" },
+            { phrase: "tar också upp regnvatten", kind: "Nyttan" },
+            { phrase: "grönska nära hemmet", kind: "Nyttan" },
+            { phrase: "stadsträd har det tufft", kind: "Problemet" },
+            { phrase: "Rötterna får lite plats", kind: "Problemet" },
+            { phrase: "plantera fler träd", kind: "Läget nu" },
+          ]),
         ),
       ],
       recallText: {
