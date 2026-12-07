@@ -3,6 +3,7 @@ import { buildSteps } from "../../app/lesson/flow";
 import {
   FIGURES,
   FIGURES_INTRO,
+  STRATEGY,
   FIGURE_FOR,
   FIGURE_ORDER,
   figureFor,
@@ -54,5 +55,15 @@ describe("läsfigurerna", () => {
       (s, i) => i > 0 && figureFor(s)?.id !== figureFor(practice[i - 1])?.id,
     ).length;
     expect(flags.filter(Boolean)).toHaveLength(1 + changes);
+  });
+});
+
+describe("strategikortet", () => {
+  it("har tre till fem korta stödord per förmåga", () => {
+    for (const steps of Object.values(STRATEGY)) {
+      expect(steps.length).toBeGreaterThanOrEqual(3);
+      expect(steps.length).toBeLessThanOrEqual(5);
+      for (const s of steps) expect(s.split(" ").length, s).toBeLessThanOrEqual(7);
+    }
   });
 });

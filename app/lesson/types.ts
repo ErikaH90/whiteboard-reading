@@ -314,5 +314,7 @@ export type LessonStep = {
   compareWith?: ReadingText;
   /** Extra träning som eleven själv har valt från läskartan. */
   extra?: boolean;
+  /** Eddas genomgång en gång till, på elevens begäran. Texterna läses inte om. */
+  replay?: boolean;
   task: Task;
 };

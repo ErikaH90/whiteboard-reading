@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { Check, Volume2, VolumeX } from "lucide-react";
+import { Check, ChevronDown, Volume2, VolumeX } from "lucide-react";
 import {
   CATEGORY_LABELS,
   INTERESTS,
@@ -57,6 +57,7 @@ import {
 import {
   FIGURES,
   FIGURES_INTRO,
+  STRATEGY,
   FIGURE_FOR,
   FIGURE_ORDER,
   figureFor,
@@ -404,6 +405,8 @@ export default function CompleteWhiteboardSystem() {
   const [matchTried, setMatchTried] = useState<string[]>([]);
   const [matchMissed, setMatchMissed] = useState(false);
   const [placedHeadings, setPlacedHeadings] = useState<Record<string, string[]>>({});
+  // Strategikortet: öppet eller stängt. Stängs när eleven går vidare.
+  const [cardOpen, setCardOpen] = useState(false);
   // Sortera: hur många meningar som är lagda, och om eleven har valt fel hög
   const [sortAt, setSortAt] = useState(0);
   const [sortWrong, setSortWrong] = useState(false);
@@ -693,6 +696,7 @@ export default function CompleteWhiteboardSystem() {
     setPickTried([]);
     setPickNote(null);
     setPickMissed(false);
+    setCardOpen(false);
     setSortAt(0);
     setSortWrong(false);
     setSortMissed(false);
@@ -766,7 +770,9 @@ export default function CompleteWhiteboardSystem() {
     setStepIndex(index);
     setBoardHistory(entries);
 
-    const isNewText = !!next.textKey && next.textKey !== prev?.textKey;
+    // Genomgången en gång till är ett sidospår: varken den eller vägen tillbaka läser om texten
+    const isNewText =
+      !!next.textKey && next.textKey !== prev?.textKey && !next.replay && !prev?.replay;
     if (isNewText && next.text) {
       // Innan du läser: ett kort stopp som bygger förförståelse, bara i träningen
       const prep = next.phase === "traning" ? prepareFor(next.text, level) : null;
@@ -918,6 +924,30 @@ export default function CompleteWhiteboardSystem() {
     setExtraRounds((r) => ({ ...r, [category]: round + 1 }));
     setExtras((e) => [...e, added]);
     enterStep(stepIndex + 1, withExtras(steps, [added]), note);
+  }
+
+  /**
+   * Eleven vill se Eddas genomgång en gång till. Den läggs in före uppgiften,
+   * och sedan kommer eleven tillbaka till samma uppgift.
+   */
+  function handleReplay() {
+    const part = PARTS.find((p) => p.part === step.part);
+    const model = steps.find((s) => s.part === step.part && s.task.kind === "think_aloud" && !s.replay);
+    if (!part || !model || step.phase !== "traning") return;
+    const added = {
+      at: stepIndex,
+      steps: [
+        {
+          ...model,
+          id: `${model.id}_igen_${stepIndex}`,
+          text: part.model.text,
+          task: part.model.thinkAloud,
+          replay: true,
+        },
+      ],
+    };
+    setExtras((e) => [...e, added]);
+    enterStep(stepIndex, withExtras(steps, [added]));
   }
 
   // ==========================================================================
@@ -2143,6 +2173,10 @@ export default function CompleteWhiteboardSystem() {
                     // som en kort rad, eftersom eleven annars inte får den alls.
                     <MissionCard
                       figure={figure}
+                      steps={"category" in task ? STRATEGY[task.category] : undefined}
+                      open={cardOpen}
+                      onToggle={() => setCardOpen((o) => !o)}
+                      onReplay={boardStage === "active_task" ? handleReplay : undefined}
                       reminder={
                         !audioUnlocked &&
                         boardStage === "active_task" &&
@@ -3151,20 +3185,72 @@ function EddaSays({
 }
 
 /** Figuren som läser just nu: bara bilden och namnet. */
-function MissionCard({ figure, reminder = false }: { figure: Figure; reminder?: boolean }) {
+function MissionCard({
+  figure,
+  reminder = false,
+  steps,
+  open = false,
+  onToggle,
+  onReplay,
+}: {
+  figure: Figure;
+  reminder?: boolean;
+  /** Strategikortet: hur figuren läser, i några stödord. */
+  steps?: string[];
+  open?: boolean;
+  onToggle?: () => void;
+  /** Eddas genomgång en gång till. */
+  onReplay?: () => void;
+}) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-zinc-50">
-        <Image src={figure.image} alt="" fill sizes="40px" className="object-contain" />
-      </span>
-      <div className="min-w-0">
-        <h2 className="text-lg font-bold leading-tight text-zinc-900">Läs som {figure.name}</h2>
-        {reminder && (
-          <p className="text-sm leading-snug text-zinc-500">
-            {figure.name} {figure.short}.
-          </p>
+    <div className="space-y-2.5">
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={!steps || !onToggle}
+        aria-expanded={open}
+        aria-label={`Läs som ${figure.name}. Visa hur ${figure.name} läser.`}
+        className="-m-1 flex items-center gap-3 rounded-xl p-1 text-left transition hover:bg-zinc-50 disabled:pointer-events-none"
+      >
+        <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-zinc-50">
+          <Image src={figure.image} alt="" fill sizes="40px" className="object-contain" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-lg font-bold leading-tight text-zinc-900">Läs som {figure.name}</span>
+          {reminder && (
+            <span className="block text-sm leading-snug text-zinc-500">
+              {figure.name} {figure.short}.
+            </span>
+          )}
+        </span>
+        {steps && onToggle && (
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-zinc-400 transition-transform ${open ? "rotate-180" : ""}`}
+          />
         )}
-      </div>
+      </button>
+      {open && steps && (
+        <ol className="space-y-1 rounded-xl bg-[#F5F7FE] px-3.5 py-2.5 text-[15px] leading-snug text-zinc-800">
+          {steps.map((s, i) => (
+            <li key={s} className="flex gap-2">
+              <span className="font-bold text-[#5B46D6]">{i + 1}</span>
+              <span>{s}</span>
+            </li>
+          ))}
+          {onReplay && (
+            <li className="pt-1">
+              <button
+                type="button"
+                onClick={onReplay}
+                className="text-sm font-semibold text-[#3B5BDB] underline-offset-2 hover:underline"
+              >
+                Visa mig igen
+              </button>
+            </li>
+          )}
+        </ol>
+      )}
     </div>
   );
 }

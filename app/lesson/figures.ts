@@ -73,7 +73,25 @@ export const FIGURE_ORDER: FigureId[] = ["detektiven", "pusslaren", "analytikern
 /** Det Edda säger när hon presenterar figurerna vid starten. */
 export const FIGURES_INTRO = `Du kommer att läsa på fyra sätt. ${FIGURE_ORDER.map(
   (id) => `${FIGURES[id].name} ${FIGURES[id].short}.`,
-).join(" ")} När du ser en av dem vet du vad du ska leta efter.`;
+).join(" ")} När du ser en av dem vet du vad du ska leta efter. Klicka på figuren om du vill se hur den läser.`;
+
+/**
+ * Strategikortet: hur man gör, i några stödord. Eleven öppnar det genom att
+ * klicka på figuren under träningen. Det säger aldrig vad svaret är.
+ */
+export const STRATEGY: Record<QuestionCategory, string[]> = {
+  texttyp: ["Vem skriver, och till vem?", "Vad vill texten?", "Vilka drag visar det?"],
+  pa_raderna: ["Vad frågar frågan efter?", "Sökläs efter ordet eller siffran", "Svaret står rakt ut"],
+  mellan_raderna: ["Leta efter ledtrådar", "Lägg ihop dem", "Dra en slutsats som texten stöder"],
+  sammanfatta: ["Ämnet", "Det viktigaste i varje stycke", "Stryk exempel och detaljer", "Egna ord, inga egna åsikter"],
+  resonera: [
+    "Påstående",
+    "Belägg ur texten",
+    "Förklara: eftersom, vilket leder till",
+    "Andra sidan: samtidigt",
+    "Ett större sammanhang",
+  ],
+};
 
 /** Vilken figur som läser i varje förmåga. */
 export const FIGURE_FOR: Record<QuestionCategory, FigureId> = {
