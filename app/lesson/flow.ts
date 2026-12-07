@@ -2,7 +2,7 @@ import { DEL1 } from "./content/del1-texttyper";
 import { DEL2 } from "./content/del2-lasteknik";
 import { DEL3 } from "./content/del3-sammanfatta";
 import { DEL4 } from "./content/del4-resonera";
-import { DIAGNOS_TASKS, DIAGNOS_TEXT, DIKTAMEN_TEXT } from "./content/diagnos";
+import { DIAGNOS_TASKS, DIAGNOS_TEXT } from "./content/diagnos";
 import type {
   Interest,
   LessonStep,
@@ -11,6 +11,7 @@ import type {
   Phase,
   QuestionCategory,
   ReadingText,
+  ThinkAloudTask,
 } from "./types";
 
 export const PARTS: PartDefinition[] = [DEL1, DEL2, DEL3, DEL4];
@@ -37,7 +38,6 @@ export const PHASE_LABELS: Record<Phase, string> = {
   traning: "Träna själv",
   aterkallning: "Återkalla utan stöd",
   karta: "Min läskarta",
-  diktamen: "Högläsning",
   diagnos: "Slutdiagnos",
   resultat: "Resultat",
 };
@@ -57,6 +57,7 @@ export function paragraphsFor(text: ReadingText, level: Level): string[] {
   const paragraphs = [...text.paragraphs];
   if (level >= 2 && text.level2) paragraphs.push(...text.level2);
   if (level >= 3 && text.level3) paragraphs.push(...text.level3);
+  if (level >= 4 && text.level4) paragraphs.push(...text.level4);
   if (text.signature) paragraphs.push(text.signature);
   return paragraphs;
 }
@@ -79,6 +80,21 @@ export const START_ADAPT: AdaptState = { level: 1, streak: 0 };
 /** Antal rätt i rad utan stöd som krävs för att höja nivån. */
 const STREAK_TO_LEVEL_UP = 2;
 
+/** Högsta textnivån. Alla texter finns inte på alla nivåer, se maxLevelFor. */
+export const MAX_LEVEL: Level = 4;
+
+/** Den längsta nivå en text finns på. */
+export function maxLevelFor(text: ReadingText): Level {
+  if (text.level4?.length) return 4;
+  if (text.level3?.length) return 3;
+  return text.level2?.length ? 2 : 1;
+}
+
+/** Antal ord eleven läser på en nivå. */
+export function wordCount(text: ReadingText, level: Level): number {
+  return paragraphsFor(text, level).join(" ").split(/\s+/).filter(Boolean).length;
+}
+
 export function adapt(state: AdaptState, outcome: Outcome): AdaptState {
   if (outcome === "wrong") {
     return { level: Math.max(1, state.level - 1) as Level, streak: 0 };
@@ -87,7 +103,7 @@ export function adapt(state: AdaptState, outcome: Outcome): AdaptState {
     return { ...state, streak: 0 };
   }
   const streak = state.streak + 1;
-  if (streak >= STREAK_TO_LEVEL_UP && state.level < 3) {
+  if (streak >= STREAK_TO_LEVEL_UP && state.level < MAX_LEVEL) {
     return { level: (state.level + 1) as Level, streak: 0 };
   }
   return { level: state.level, streak };
@@ -153,7 +169,251 @@ export function extraPractice(
 }
 
 // ----------------------------------------------------------------------------
-// Flödet: Start → (Del 1–4: modellering → träna → återkalla) → högläsning
+// Lärprofilen: en nivå per förmåga. Edda möter eleven där hen är i just den
+// förmågan, och profilen justeras åt båda håll efter varje svar.
+// ----------------------------------------------------------------------------
+
+export type LearnerProfile = Record<QuestionCategory, AdaptState>;
+
+export const START_PROFILE: LearnerProfile = {
+  texttyp: START_ADAPT,
+  pa_raderna: START_ADAPT,
+  mellan_raderna: START_ADAPT,
+  sammanfatta: START_ADAPT,
+  resonera: START_ADAPT,
+};
+
+export function adaptProfile(
+  profile: LearnerProfile,
+  category: QuestionCategory,
+  outcome: Outcome,
+): LearnerProfile {
+  return { ...profile, [category]: adapt(profile[category], outcome) };
+}
+
+/** Förmågorna som tränas på en text. */
+export function textCategories(steps: LessonStep[], textKey: string): QuestionCategory[] {
+  const found = steps.flatMap((s) =>
+    s.textKey === textKey &&
+    (s.task.kind === "choice" || s.task.kind === "free" || s.task.kind === "match")
+      ? [s.task.category]
+      : [],
+  );
+  return [...new Set(found)];
+}
+
+/**
+ * Nivån en text ska läsas på: den lägsta nivån bland de förmågor som tränas
+ * på texten, så att ingen del blir för svår, och aldrig högre än texten finns.
+ */
+export function levelForText(
+  profile: LearnerProfile,
+  categories: QuestionCategory[],
+  text: ReadingText,
+): Level {
+  const lowest = categories.length
+    ? (Math.min(...categories.map((c) => profile[c].level)) as Level)
+    : 1;
+  return Math.min(lowest, maxLevelFor(text)) as Level;
+}
+
+/** Från den här nivån i en förmåga hoppar eleven över uppvärmningen med flerval. */
+const SKIP_WARMUP_FROM: Level = 3;
+
+/**
+ * En flervalsfråga i träningen är uppvärmning inför ett eget svar. Den som
+ * redan är säker i förmågan går direkt till det egna svaret på samma text.
+ */
+export function isWarmup(steps: LessonStep[], index: number, profile: LearnerProfile): boolean {
+  const step = steps[index];
+  if (!step || step.phase !== "traning" || step.task.kind !== "choice") return false;
+  const category = step.task.category;
+  if (profile[category].level < SKIP_WARMUP_FROM) return false;
+  return steps
+    .slice(index + 1)
+    .some(
+      (s) =>
+        s.textKey === step.textKey &&
+        s.phase === "traning" &&
+        s.task.kind === "free" &&
+        s.task.category === category,
+    );
+}
+
+/** Nästa steg för eleven, och om en uppvärmning hoppades över på vägen. */
+export function nextStepIndex(
+  steps: LessonStep[],
+  from: number,
+  profile: LearnerProfile,
+): { index: number; skipped: boolean } {
+  let index = from + 1;
+  let skipped = false;
+  while (isWarmup(steps, index, profile)) {
+    index++;
+    skipped = true;
+  }
+  return { index, skipped };
+}
+
+// ----------------------------------------------------------------------------
+// Innan du läser: ett kort stopp som bygger förförståelse. Ett stopp per text:
+// antingen förutspår eleven utifrån rubriken, eller så går Edda igenom svåra
+// ord och bildspråk som eleven sedan känner igen i texten.
+// ----------------------------------------------------------------------------
+
+export type Preparation =
+  | { kind: "predict"; say: string; options: string[]; right: number }
+  | {
+      kind: "words";
+      say: string;
+      items: { phrase: string; meaning: string }[];
+      /** Kontrollfrågan: vilket av uttrycken betyder det här? */
+      ask: string;
+      options: string[];
+      right: number;
+    };
+
+/** Stoppet tonas ut: från den här textnivån förbereder eleven sig själv. */
+const PREPARE_UP_TO: Level = 2;
+
+export function prepareFor(text: ReadingText, level: Level): Preparation | null {
+  if (level > PREPARE_UP_TO) return null;
+  if (text.predict) {
+    return {
+      kind: "predict",
+      say: `Innan du läser: titta på rubriken. ${text.title} Vad tror du att texten handlar om?`,
+      options: text.predict.options,
+      right: text.predict.right,
+    };
+  }
+  // Bildspråket först, sedan de svåra orden. Högst fyra, så att det går fort.
+  const items = [
+    ...(text.expressions ?? []),
+    ...(text.glossary ?? []).map((g) => ({ phrase: g.term, meaning: g.meaning })),
+  ].slice(0, 4);
+  if (items.length < 2) return null;
+  const target = items[0];
+  const options = items.map((i) => i.phrase).sort((a, b) => a.localeCompare(b, "sv"));
+  return {
+    kind: "words",
+    say: `Innan du läser går vi igenom några ord och uttryck som finns i texten. ${items
+      .map((i) => `${i.phrase} betyder ${i.meaning}.`)
+      .join(" ")} Vilket av dem betyder ${target.meaning}?`,
+    items,
+    ask: `Vilket av dem betyder ”${target.meaning}”?`,
+    options,
+    right: options.indexOf(target.phrase),
+  };
+}
+
+/** Det Edda säger efter läsningen om elevens gissning. */
+export function predictionNote(text: ReadingText, guess: number | undefined): string | null {
+  if (!text.predict || guess === undefined) return null;
+  const { options, right } = text.predict;
+  return guess === right
+    ? "Du gissade rätt om vad texten handlar om."
+    : `Du gissade: ${options[guess]}. Texten handlar om: ${options[right].toLowerCase()}.`;
+}
+
+/** Delar ett stycke i meningar, så att eleven kan klicka på en av dem. */
+export function sentencesOf(paragraph: string): string[] {
+  return paragraph.match(/[^.!?]+(?:[.!?]+["”’']?|$)\s*/g)?.filter((x) => x.trim()) ?? [paragraph];
+}
+
+// ----------------------------------------------------------------------------
+// Eleven är med under genomgången: innan Edda visar var hon tittar får eleven
+// gissa genom att klicka i texten. Det gäller högst varannan tanke.
+// ----------------------------------------------------------------------------
+
+/** Förmågorna som tränas i en del, för det intresse eleven har valt. */
+export function partCategories(part: number, interest: Interest): QuestionCategory[] {
+  const found = PARTS.find((p) => p.part === part)?.themes[interest].practice.map((t) => t.category);
+  return [...new Set(found ?? [])];
+}
+
+/** Tankarna där eleven får gissa var Edda tittar, innan hon visar det. */
+export function guessableThoughts(task: ThinkAloudTask): number[] {
+  const found: number[] = [];
+  let last = -2;
+  task.thoughts.forEach((thought, i) => {
+    if (i > 0 && thought.highlight && i - last >= 2) {
+      found.push(i);
+      last = i;
+    }
+  });
+  return found;
+}
+
+// ----------------------------------------------------------------------------
+// Slutdiagnosen är provlik: poäng på varje fråga och en tidsram. När tiden är
+// slut avslutas diagnosen, precis som på nationella provet.
+// ----------------------------------------------------------------------------
+
+/** Tidsramen för slutdiagnosen: läsa texten och svara på alla frågor. */
+export const DIAGNOS_MINUTES = 25;
+
+/**
+ * Ungefärliga poäng för ett svar. En fråga på en poäng ger poäng om svaret är
+ * godkänt. Större frågor ger ungefär hälften för ett svar med grunden, och
+ * full poäng kräver den högsta nivån först när frågan är värd fyra eller mer.
+ */
+export function earnedPoints(
+  points: number,
+  result: { passed: boolean; quality?: string | null } | null | undefined,
+): number {
+  if (!result) return 0;
+  const quality = result.quality ?? (result.passed ? "utvecklad" : "inte_an");
+  if (quality === "inte_an") return 0;
+  if (points <= 1) return result.passed ? points : 0;
+  if (quality === "grundlaggande") return Math.max(1, Math.floor(points / 2));
+  if (quality === "utvecklad") return points >= 4 ? points - 1 : points;
+  return points;
+}
+
+/** Hur eleven använde tiden: det Edda säger efter slutdiagnosen. */
+export function timeAdvice(
+  seconds: { label: string; seconds: number }[],
+  ranOut: boolean,
+): string {
+  const used = seconds.reduce((sum, s) => sum + s.seconds, 0);
+  const minutes = Math.max(1, Math.round(used / 60));
+  const longest = seconds.reduce<{ label: string; seconds: number } | null>(
+    (top, s) => (!top || s.seconds > top.seconds ? s : top),
+    null,
+  );
+  const parts = [
+    ranOut
+      ? `Tiden tog slut efter ${DIAGNOS_MINUTES} minuter.`
+      : `Du använde ${minutes} av ${DIAGNOS_MINUTES} minuter.`,
+  ];
+  if (longest && used > 0 && longest.seconds / used >= 0.4 && seconds.length > 2) {
+    parts.push(
+      `${longest.label} tog nästan hälften av tiden. På provet: skriv det du kan och gå vidare, så hinner du visa vad du kan på alla frågor.`,
+    );
+  } else if (ranOut) {
+    parts.push("Titta igenom frågorna först nästa gång, så vet du hur lång tid varje fråga får ta.");
+  } else {
+    parts.push("Du fördelade tiden jämnt över frågorna.");
+  }
+  return parts.join(" ");
+}
+
+/** Hur mycket stöd Edda ger självmant, beroende på elevens nivå i förmågan. */
+export function supportFor(level: Level): {
+  /** Meningsstartaren visas i svarsrutan. */
+  starter: boolean;
+  /** Så länge väntar Edda innan hon hjälper en elev som inte kommer igång. */
+  startNudgeMs: number;
+  /** Så länge väntar hon sedan innan hon pekar ut var i texten svaret finns. */
+  placeNudgeMs: number;
+} {
+  if (level <= 1) return { starter: true, startNudgeMs: 20_000, placeNudgeMs: 35_000 };
+  if (level === 2) return { starter: true, startNudgeMs: 30_000, placeNudgeMs: 45_000 };
+  return { starter: false, startNudgeMs: 45_000, placeNudgeMs: 60_000 };
+}
+
+// ----------------------------------------------------------------------------
+// Flödet: Start → (Del 1–4: modellering → träna → återkalla) 
 //         → slutdiagnos → resultat
 // ----------------------------------------------------------------------------
 
@@ -202,6 +462,25 @@ export function buildSteps(interest: Interest): LessonStep[] {
       });
     }
 
+    // Edda börjar med syftet och kopplingen till det eleven redan kan
+    const withBridge = (task: ThinkAloudTask): ThinkAloudTask => ({
+      ...task,
+      intro: `${part.bridge}\n\n${task.intro}`,
+    });
+    // Har delen ett steg för det Edda gör innan hon läser kommer det först
+    if (part.model.before) {
+      steps.push({
+        id: `${modelKey}_innan`,
+        part: p,
+        partTitle,
+        phase: "modellering",
+        text: part.model.text,
+        textKey: modelKey,
+        leveled: false,
+        task: withBridge(part.model.before),
+      });
+    }
+
     steps.push(
       {
         id: `${modelKey}_tanka_hogt`,
@@ -211,12 +490,23 @@ export function buildSteps(interest: Interest): LessonStep[] {
         text: part.model.text,
         textKey: modelKey,
         leveled: false,
-        // Edda börjar med syftet och kopplingen till det eleven redan kan
-        task: {
-          ...part.model.thinkAloud,
-          intro: `${part.bridge}\n\n${part.model.thinkAloud.intro}`,
-        },
+        task: part.model.before ? part.model.thinkAloud : withBridge(part.model.thinkAloud),
       },
+      // Provteknik: så använder Edda det hon just visade på nationella provet
+      ...(part.model.exam
+        ? [
+            {
+              id: `${modelKey}_prov`,
+              part: p,
+              partTitle,
+              phase: "modellering" as const,
+              text: part.model.text,
+              textKey: modelKey,
+              leveled: false,
+              task: part.model.exam,
+            },
+          ]
+        : []),
       {
         id: `${modelKey}_exempel`,
         part: p,
@@ -229,9 +519,11 @@ export function buildSteps(interest: Interest): LessonStep[] {
       },
     );
 
-    theme.practice.forEach((task, i) =>
+    // Rubrikparningen har ett eget id, så att frågornas nummer ligger fast
+    let numbered = 0;
+    theme.practice.forEach((task) =>
       steps.push({
-        id: `${practiceKey}_${i + 1}`,
+        id: task.kind === "match" ? `${practiceKey}_rubriker` : `${practiceKey}_${++numbered}`,
         part: p,
         partTitle,
         phase: "traning",
@@ -254,6 +546,24 @@ export function buildSteps(interest: Interest): LessonStep[] {
         task,
       }),
     );
+
+    // Jämför med en text från en tidigare del: analys med koppling till andra texter
+    const earlierText = theme.compare
+      ? PARTS.find((x) => x.part === theme.compare?.withPart)?.themes[interest].recallText
+      : undefined;
+    if (theme.compare && earlierText) {
+      steps.push({
+        id: `del${p}_${interest}_jamfor`,
+        part: p,
+        partTitle,
+        phase: "aterkallning",
+        text: theme.recallText,
+        textKey: recallKey,
+        leveled: true,
+        compareWith: earlierText,
+        task: theme.compare.task,
+      });
+    }
 
     steps.push({
       id: `del${p}_strategi`,
@@ -278,21 +588,6 @@ export function buildSteps(interest: Interest): LessonStep[] {
       task: { kind: "map" },
     });
   }
-
-  steps.push({
-    id: "diktamen",
-    part: 5,
-    partTitle: "Högläsning & läsflyt",
-    phase: "diktamen",
-    text: DIKTAMEN_TEXT,
-    textKey: "diktamen",
-    leveled: false,
-    task: {
-      kind: "dictation",
-      prompt:
-        "Tryck på mikrofonen och läs texten till höger högt.",
-    },
-  });
 
   DIAGNOS_TASKS.forEach((task, i) =>
     steps.push({

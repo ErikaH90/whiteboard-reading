@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { explainExamples, explainParagraph, explainWord } from "../../ai/explain";
+import { askEdda, explainExamples, explainParagraph, explainWord } from "../../ai/explain";
 
 /** Edda förklarar ett ord eller tolkar ett stycke i lästexten. */
 export async function POST(request: NextRequest) {
@@ -34,6 +34,15 @@ export async function POST(request: NextRequest) {
       )
     ) {
       return NextResponse.json(await explainExamples(input, options));
+    }
+    if (
+      input?.kind === "ask" &&
+      typeof input.question === "string" &&
+      typeof input.studentQuestion === "string" &&
+      input.studentQuestion.trim().length > 0 &&
+      typeof input.studentAnswer === "string"
+    ) {
+      return NextResponse.json(await askEdda(input, options));
     }
     return NextResponse.json({ error: "Ogiltig förfrågan." }, { status: 400 });
   } catch (error: unknown) {

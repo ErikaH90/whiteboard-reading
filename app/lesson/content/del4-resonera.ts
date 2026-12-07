@@ -11,23 +11,36 @@ function reasoningTask(
     kind: "free",
     category: "resonera",
     prompt: withSupport
-      ? `${question} Ta ställning och stöd dig på texten. Resonera i minst två led (t.ex. 'eftersom' och 'vilket leder till') och ta gärna upp andra sidan.`
-      : `${question} För ett utvecklat resonemang med stöd i texten.`,
+      ? `${question} Ta ställning och stöd dig på texten. Resonera i minst två led (t.ex. 'eftersom' och 'vilket leder till'). Ta gärna upp andra sidan och sätt in det i ett större sammanhang.`
+      : `${question} För ett utvecklat resonemang med stöd i texten. Koppla gärna till egna erfarenheter eller till samhället.`,
     placeholder: withSupport
-      ? "Jag anser att ... I texten står det att ... eftersom ... vilket leder till ... Samtidigt ..."
+      ? "Jag anser att ... I texten står det att ... Det betyder att ... eftersom ... vilket leder till ... Samtidigt ... I ett större sammanhang ..."
       : undefined,
-    rubric: `Eleven tar ställning; använder belägg från texten (${rubricEvidence}); förklarar orsak och följd i minst två led med bindeord; väger gärna in motargument/andra sidan.`,
+    rubric: `Eleven tar ställning; använder belägg från texten (${rubricEvidence}); förklarar orsak och följd i minst två led med bindeord; väger gärna in motargument/andra sidan och sätter gärna in frågan i ett större sammanhang utanför texten.`,
     hint: withSupport ? hint : undefined,
     remodel: withSupport ? remodel : undefined,
     fallbackFeedback:
-      "Kontrollera att du har: påstående → belägg ur texten → förklaring (eftersom) → följd (vilket leder till) → andra sidan (samtidigt).",
+      "Kontrollera att du har: påstående → belägg ur texten → vad det betyder → orsak och följd (eftersom, vilket leder till) → andra sidan (samtidigt) → ett större sammanhang.",
+  };
+}
+
+/** Eleven jämför delens återkallningstext med återkallningstexten i del 3. */
+function compareTask(rubric: string): FreeTask {
+  return {
+    kind: "free",
+    category: "resonera",
+    prompt:
+      "Jämför den här texten med texten du läste i förra delen (den finns under fliken Text 2). Vad har texterna gemensamt, och hur skiljer de sig åt? Använd något ur båda texterna.",
+    criteria: ["En likhet", "En skillnad", "Stöd ur båda texterna"],
+    rubric,
+    fallbackFeedback: "Kontrollera att du har med en likhet, en skillnad och något ur båda texterna.",
   };
 }
 
 export const DEL4: PartDefinition = {
   part: 4,
   title: "Resonera med stöd i texten",
-  goal: "Föra utvecklade resonemang med stöd i texten: påstående, belägg, förklaring, följd och andra sidan.",
+  goal: "Föra utvecklade och välutvecklade resonemang om en text: hitta, tolka, analysera och sätta in i ett sammanhang.",
   bridge:
     "Du kan redan hitta det viktigaste i en text. Nu använder du det som stöd när du resonerar, för det är så du visar att du har förstått.",
 
@@ -44,69 +57,112 @@ export const DEL4: PartDefinition = {
         "Dessutom blir de fyra skoldagarna längre, eftersom eleverna ska hinna lika mycket. Vissa elever säger att de är helt slut när de kommer hem.",
       ],
     },
+    // Edda resonerar i de fem stegen: hitta, förstå direkt och indirekt, tolka,
+    // analysera och placera i kontext. Sist tar hon ställning.
     thinkAloud: {
       kind: "think_aloud",
       category: "resonera",
       intro:
-        "Frågan är: 'Är fyradagarsvecka en bra idé för elever?' Nu visar jag hur jag bygger ett utvecklat resonemang, steg för steg och med stöd i texten.",
+        "Frågan är: 'Är fyradagarsvecka en bra idé för elever?' Nu visar jag hur jag bygger ett resonemang om texten, ett steg i taget.",
       thoughts: [
         {
-          label: "Påstående: ta ställning",
-          text: "Steg 1, påstående: Jag tar ställning. 'Fyradagarsvecka kan vara bra för en del elever, men inte för alla.'",
-        },
-        {
-          label: "Belägg från texten",
-          text: "Steg 2, belägg: Jag hämtar stöd i texten. Lärarna berättar att eleverna var piggare och att färre var sjuka.",
+          label: "Hitta stödet i texten",
+          text: "Först hittar jag det i texten som har med frågan att göra. Lärarna berättar att eleverna var piggare och att färre var sjuka. Det är mitt belägg.",
           highlight: "eleverna var piggare och att färre var sjuka",
         },
         {
-          label: "Förklara med 'eftersom'",
-          text: "Steg 3, förklaring: Jag förklarar VARFÖR med 'eftersom'. Eftersom eleverna får en extra dag att vila, orkar de mer på lektionerna...",
+          label: "Rakt ut eller mellan raderna?",
+          text: "Sedan frågar jag mig: står det rakt ut, eller mellan raderna? Att eleverna var piggare står rakt ut. Men att det beror på den lediga dagen står inte. Det får jag förstå själv.",
         },
         {
-          label: "Följd: vad leder det till?",
-          text: "Steg 4, följd: Vad LEDER det till? '...vilket kan leda till att de lär sig mer.' Nu har jag en kedja i flera led.",
+          label: "Tolka: vad betyder det?",
+          text: "Nu tolkar jag belägget. Piggare elever och färre sjuka betyder att eleverna mår bättre när de får en extra dag att vila.",
         },
         {
-          label: "Andra sidan: motargument",
-          text: "Steg 5, andra sidan: Ett starkt resonemang tar med motargument. 'Samtidigt blir dagarna längre, och vissa elever är helt slut när de kommer hem.'",
+          label: "Analysera: orsak och följd",
+          text: "Nu analyserar jag. Varför är det så, och vad leder det till? Eftersom eleverna får vila orkar de mer på lektionerna, vilket kan leda till att de lär sig mer. Nu har jag en kedja i flera led.",
+        },
+        {
+          label: "Analysera: andra sidan",
+          text: "I analysen väger jag också in andra sidan. Samtidigt blir dagarna längre, och vissa elever är helt slut när de kommer hem.",
           highlight: "Vissa elever säger att de är helt slut när de kommer hem.",
+        },
+        {
+          label: "Placera i ett sammanhang",
+          text: "Sedan lyfter jag blicken från texten. Det här handlar inte bara om en skola. Det handlar om hur mycket vila unga behöver för att orka lära sig, och det gäller alla skolor.",
+        },
+        {
+          label: "Ta ställning",
+          text: "Nu kan jag ta ställning: fyradagarsvecka kan vara bra för en del elever, men inte för alla. När jag skriver svaret börjar jag med det påståendet, och sedan visar jag hur jag kom fram till det.",
         },
       ],
       summary:
-        "Påstående → belägg ur texten → förklaring (eftersom) → följd (vilket leder till) → andra sidan (samtidigt). Bindeorden håller ihop kedjan.",
+        "Hitta stödet → rakt ut eller mellan raderna → tolka → analysera (eftersom, vilket leder till, samtidigt) → placera i ett sammanhang → ta ställning.",
     },
-    // Två elevexempel som båda håller, på olika nivå: eleven ser vad som skiljer
-    // ett enkelt resonemang från ett välutvecklat.
+    // Provteknik: poängen visar hur utförligt svaret ska vara
+    exam: {
+      kind: "think_aloud",
+      category: "resonera",
+      heading: "På provet: svara utförligt",
+      intro:
+        "På nationella provet står det hur många poäng en fråga ger. Poängen visar hur utförligt du ska svara.",
+      thoughts: [
+        {
+          label: "Poängen styr längden",
+          text: "En fråga som ger en eller två poäng vill oftast ha en sak ur texten. En fråga som ger fyra poäng vill ha ett resonemang i flera led.",
+        },
+        {
+          label: "Ungefär en sak per poäng",
+          text: "Jag tänker ungefär en sak per poäng: ett påstående, ett belägg, en förklaring och en följd. Då vet jag när svaret räcker.",
+        },
+        {
+          label: "Läs om frågan sist",
+          text: "När jag har skrivit läser jag frågan en gång till. Har jag svarat på det den frågar om, och på allt den frågar om?",
+        },
+      ],
+      summary: "Svara utförligt: poängen styr längden → ungefär en sak per poäng → läs om frågan sist.",
+    },
+    // Tre elevexempel, ett på varje nivå i kunskapskraven: enkelt, utvecklat
+    // och välutvecklat resonemang. Eleven ser vad som skiljer nivåerna åt.
     example: {
       kind: "choice",
       category: "resonera",
-      prompt: "Båda svaren är bra. Vilket är välutvecklat?",
+      prompt: "Alla tre svaren är bra. Vilket är välutvecklat?",
       // Edda säger uppgiften. På tavlan står bara frågan och svaren.
       say:
-        "Frågan var: vilka nackdelar kan fyradagarsvecka ha? Två elever har svarat. Båda svaren är bra, men det ena är enkelt och det andra är välutvecklat. Läs båda. Vilket är välutvecklat?",
+        "Frågan var: vilka nackdelar kan fyradagarsvecka ha? Tre elever har svarat, och alla tre svaren är bra. Ett är enkelt, ett är utvecklat och ett är välutvecklat. Läs dem. Vilket är välutvecklat?",
       options: [
         {
           id: "A",
           text: "En nackdel är att skoldagarna blir längre. I texten står det att vissa elever är helt slut när de kommer hem.",
           isCorrect: false,
-          level: { step: 1, name: "Enkelt", why: "Påstående och ett belägg ur texten." },
+          level: { step: 1, name: "Enkelt resonemang", why: "Hittar ett belägg i texten och säger vad det visar." },
         },
         {
           id: "B",
-          text: "En nackdel är att skoldagarna blir längre, eftersom eleverna ska hinna lika mycket på fyra dagar. Det leder till att vissa elever är helt slut när de kommer hem, vilket kan göra det svårare att orka med läxor och fritid. Samtidigt var eleverna piggare och färre var sjuka, så för en del kan den lediga dagen väga upp.",
+          text: "En nackdel är att skoldagarna blir längre, eftersom eleverna ska hinna lika mycket på fyra dagar. Det leder till att vissa elever är helt slut när de kommer hem, vilket kan göra det svårare att orka med läxor.",
+          isCorrect: false,
+          level: {
+            step: 2,
+            name: "Utvecklat resonemang",
+            why: "Tolkar belägget och analyserar orsak och följd i flera led.",
+          },
+        },
+        {
+          id: "C",
+          text: "En nackdel är att skoldagarna blir längre, eftersom eleverna ska hinna lika mycket på fyra dagar. Det leder till att vissa är helt slut när de kommer hem. Samtidigt var eleverna piggare och färre var sjuka. Frågan handlar alltså om mer än schemat: unga behöver både vila och ork, och det måste varje skola väga mot varandra.",
           isCorrect: true,
           level: {
             step: 3,
-            name: "Välutvecklat",
-            why: "Påstående, belägg, förklaring, följd i flera led och andra sidan.",
+            name: "Välutvecklat resonemang",
+            why: "Analyserar också andra sidan och sätter in frågan i ett större sammanhang.",
           },
         },
       ],
       correctFeedback:
-        "Rätt! Båda svaren är bra, för båda har ett påstående och ett belägg ur texten. Svar A stannar där, och det är ett enkelt resonemang. Svar B förklarar också varför, visar vad det leder till och tar upp andra sidan. Då blir det välutvecklat.",
+        "Rätt! Svar A hittar ett belägg, och det är ett enkelt resonemang. Svar B förklarar också varför och vad det leder till. Då är det utvecklat. Svar C väger dessutom in andra sidan och lyfter blicken från texten. Då blir det välutvecklat.",
       incorrectFeedback:
-        "Svar B är det välutvecklade. Svar A är också bra, med påstående och belägg, men det stannar där. Svar B förklarar varför, visar vad det leder till och tar upp andra sidan.",
+        "Svar C är det välutvecklade. Svar A hittar ett belägg, och det är ett enkelt resonemang. Svar B förklarar också varför och vad det leder till, och då är det utvecklat. Svar C väger dessutom in andra sidan och lyfter blicken från texten.",
     },
   },
 
@@ -118,6 +174,10 @@ export const DEL4: PartDefinition = {
       practiceText: {
         title: "En idrott – eller många?",
         source: "Populärvetenskaplig artikel",
+        expressions: [
+          { phrase: "når toppen", meaning: "blir en av de allra bästa" },
+          { phrase: "satsar", meaning: "lägger mycket tid och kraft på något" },
+        ],
         paragraphs: [
           "Allt fler barn satsar tidigt på en enda idrott. Redan i tioårsåldern tränar en del fem dagar i veckan i samma sport, i hopp om att bli proffs.",
           "Men forskare varnar för att tidig specialisering kan öka risken för förslitningsskador, eftersom samma muskler och leder belastas om och om igen. Många som satsar hårt tidigt slutar dessutom innan de har fyllt femton, för att det har slutat vara roligt.",
@@ -129,6 +189,11 @@ export const DEL4: PartDefinition = {
         ],
         level3: [
           "Flera idrottsförbund rekommenderar nu att barn under tolv ska prova olika idrotter och att träningen ska utgå från lek snarare än resultat. Kritiker menar dock att rekommendationerna är svåra att följa när konkurrensen om platserna i de bästa lagen blir allt hårdare.",
+        ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Vad som räknas som tidigt är inte heller självklart. Forskare brukar skilja mellan att träna mycket och att bara träna en sak. Ett barn kan hålla på med sin favoritidrott flera gånger i veckan och ändå spela något annat på fritiden, och då är riskerna mindre än för den som har valt bort allt annat.",
+          "Det finns också en ekonomisk sida. Den som satsar tidigt behöver ofta resa till läger och tävlingar och betala för extra träning, vilket alla familjer inte har råd med. Då kan tidig satsning göra att talanger sorteras efter föräldrarnas plånbok i stället för efter vad barnen själva vill och klarar.",
         ],
         glossary: [
           { term: "specialisering", meaning: "att satsa på bara en sak" },
@@ -197,7 +262,13 @@ export const DEL4: PartDefinition = {
         level3: [
           "Frågan handlar också om jämlikhet. För elever vars familjer inte har råd med föreningsidrott är skolan ibland det enda stället där de rör sig regelbundet. Om skolan drar ner på rörelsen är det därför de som redan rör sig minst som förlorar mest.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Vad eleverna gör på lektionerna spelar också roll. En del av lektionstiden går åt till ombyte, genomgångar och väntan, så den tid då alla faktiskt rör sig är kortare än schemat visar. Fler lektioner ger alltså inte automatiskt lika mycket mer rörelse.",
+          "Dessutom är lokalerna en praktisk gräns. Många skolor delar idrottshall med andra skolor eller föreningar, och hallen är ofta fullbokad. Att bygga nytt tar flera år och kostar mycket. Det är en förklaring till att rörelsepauser i klassrummet och raster med aktiviteter har blivit vanligare än fler idrottslektioner.",
+        ],
       },
+      compare: { withPart: 3, task: compareTask("TEXT 1 handlar om mer idrott i skolan, TEXT 2 om energidryck och unga idrottare. Likhet (en räcker): båda handlar om ungas hälsa och idrott, båda visar två sidor av en fråga, i båda bestämmer vuxna (skolan, butikerna) över något som gäller unga. Skillnad (en räcker): text 1 handlar om att lägga till något som är bra (rörelse) medan text 2 handlar om att begränsa något som kan skada (energidryck); text 1 gäller skolans tid och ämnen, text 2 gäller försäljning och åldersgräns. Eleven hänvisar till något konkret ur båda texterna. Godta andra rimliga jämförelser som har stöd i texterna.") },
       recall: [
         reasoningTask(
           "Borde skolan ha mer idrott och hälsa?",
@@ -211,6 +282,10 @@ export const DEL4: PartDefinition = {
       practiceText: {
         title: "Ska staten begränsa spelandet?",
         source: "Informerande artikel",
+        expressions: [
+          { phrase: "tränger undan", meaning: "tar plats från" },
+          { phrase: "ta sig runt", meaning: "komma förbi" },
+        ],
         paragraphs: [
           "I Kina finns regler som begränsar hur många timmar i veckan unga får spela onlinespel. I Sverige har några debattörer föreslagit liknande gränser.",
           "De som är för menar att många unga spelar så mycket att sömn, skola och träning blir lidande. En gräns skulle enligt dem skydda unga, eftersom det är svårt att sluta själv när spelen är byggda för att man ska vilja fortsätta.",
@@ -222,6 +297,11 @@ export const DEL4: PartDefinition = {
         ],
         level3: [
           "En svårighet är att det är svårt att kontrollera vem som faktiskt sitter vid skärmen. I länder med strikta regler har det rapporterats att unga loggar in med vuxnas konton, vilket gör att regeln främst drabbar dem som följer den.",
+        ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Det finns också en fråga om vad en gräns säger till unga. De som är för menar att samhället redan sätter åldersgränser för sådant som anses riskabelt, till exempel alkohol och spel om pengar. De som är emot svarar att datorspel inte går att jämföra med det, och att en lag riskerar att peka ut ett vanligt fritidsintresse som något farligt.",
+          "Några forskare föreslår en tredje väg: att ställa krav på spelen i stället för på spelarna. Det kan handla om att förbjuda funktioner som belönar den som loggar in varje dag eller som gör att man förlorar något om man slutar för kvällen. Då skulle ansvaret hamna hos företagen som bygger spelen.",
         ],
         glossary: [
           { term: "debattör", meaning: "person som deltar i en debatt och säger vad hen tycker" },
@@ -285,7 +365,13 @@ export const DEL4: PartDefinition = {
         level3: [
           "Forskningen pekar åt olika håll. Vissa studier visar bättre resultat, men många är små och gjorda under kort tid. Det är därför svårt att veta om effekten håller i sig när det nya har lagt sig.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Vilken sorts spel det gäller har också betydelse. Spel som är gjorda för undervisning följer läroplanen men upplevs ibland som tråkiga av eleverna. Vanliga underhållningsspel engagerar mer, men då måste läraren själv hitta kopplingen till ämnet, vilket tar tid att förbereda.",
+          "Det finns också en fråga om rättvisa i klassrummet. Elever som spelar mycket hemma kommer snabbt in i spelet, medan ovana elever först måste lära sig kontrollerna. Risken är då att lektionen mäter spelvana i stället för kunskap. Lärare som har prövat säger att arbete i par, där en van och en ovan elev spelar tillsammans, kan jämna ut skillnaden.",
+        ],
       },
+      compare: { withPart: 3, task: compareTask("TEXT 1 handlar om datorspel i undervisningen, TEXT 2 om att lära sig engelska av att spela. Likhet (en räcker): båda handlar om vad man kan lära sig av datorspel, båda tar upp både fördelar och invändningar, i båda uttalar sig lärare. Skillnad (en räcker): text 1 handlar om spel som läraren använder i skolan medan text 2 handlar om spelande på fritiden; text 1 säger att forskningen pekar åt olika håll medan text 2 beskriver en tydlig effekt på ordförrådet. Eleven hänvisar till något konkret ur båda texterna. Godta andra rimliga jämförelser som har stöd i texterna.") },
       recall: [
         reasoningTask(
           "Borde lärare använda mer datorspel i undervisningen?",
@@ -299,6 +385,11 @@ export const DEL4: PartDefinition = {
       practiceText: {
         title: "Mindre kött för klimatets skull?",
         source: "Informerande artikel",
+        expressions: [
+          { phrase: "het fråga", meaning: "något som många diskuterar just nu" },
+          { phrase: "mellanväg", meaning: "en lösning mitt emellan två sidor" },
+          { phrase: "håller landskapet öppet", meaning: "hindrar att ängarna växer igen" },
+        ],
         paragraphs: [
           "Matens klimatpåverkan har blivit en het fråga. Särskilt nötkött ger stora utsläpp av växthusgaser, bland annat eftersom kor bildar metan när de idisslar.",
           "Därför föreslår många forskare att vi i rika länder ska äta mindre kött och mer baljväxter, som bönor och linser. Det skulle minska utsläppen och samtidigt kunna vara bra för hälsan.",
@@ -310,6 +401,11 @@ export const DEL4: PartDefinition = {
         ],
         level3: [
           "Frågan handlar också om rättvisa och tradition. Lantbrukare som har levt på djurhållning i generationer känner sig ibland utpekade i debatten, medan unga klimataktivister menar att förändringen går alldeles för långsamt.",
+        ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Hur stor skillnaden blir beror också på vad köttet ersätts med. Bönor, ärtor och linser som odlas i Sverige ger små utsläpp. Om köttet i stället byts mot mat som har fraktats långt med flyg eller odlats i uppvärmda växthus blir vinsten mindre. Forskare brukar därför säga att man måste se till hela måltiden.",
+          "Det handlar också om hur mycket som slängs. En stor del av den mat som produceras äts aldrig upp, och då har utsläppen skett helt i onödan. Flera forskare menar att mindre matsvinn och mindre kött tillsammans ger större effekt än var och en av åtgärderna för sig.",
         ],
         glossary: [
           { term: "idissla", meaning: "när kor tuggar maten en gång till" },
@@ -373,7 +469,13 @@ export const DEL4: PartDefinition = {
         level3: [
           "Forskare försöker hitta lösningar som minskar konflikten, till exempel att stänga av verken när känsliga fåglar flyttar förbi eller att bygga där naturen redan är påverkad. Men varje kompromiss har ett pris, och frågan om vems intressen som väger tyngst kommer sannolikt att följa med länge.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "En annan fråga är vem som tjänar på verken. Elen används ofta långt bort, medan de som bor nära får leva med förändringen. Därför föreslås olika former av ersättning, till exempel att bygden får en del av intäkterna eller att boende kan bli delägare. Där sådana lösningar har prövats har motståndet ibland minskat.",
+          "Tiden spelar också roll. Det kan ta många år från ansökan till färdigt vindkraftverk, eftersom tillstånd ska prövas och beslut kan överklagas. De som vill bygga tycker att processen är för långsam för klimatmålen. De som är emot menar att en noggrann prövning är det enda som skyddar naturen och de boende.",
+        ],
       },
+      compare: { withPart: 3, task: compareTask("TEXT 1 handlar om vindkraft i skogen, TEXT 2 om plast i havet. Likhet (en räcker): båda handlar om miljön, båda visar att lösningar är svåra och att människor tycker olika, båda tar upp vad samhället kan göra. Skillnad (en räcker): i text 2 är alla överens om att plasten är ett problem medan vindkraften i text 1 är en lösning som själv skapar konflikt; plasten är ett globalt problem medan vindkraften avgörs lokalt i kommunerna. Eleven hänvisar till något konkret ur båda texterna. Godta andra rimliga jämförelser som har stöd i texterna.") },
       recall: [
         reasoningTask(
           "Borde det byggas mer vindkraft i skogen?",
@@ -391,11 +493,11 @@ export const DEL4: PartDefinition = {
     kind: "free",
     category: "resonera",
     prompt:
-      "Svara ur minnet, utan text: Vilka delar ska ett utvecklat resonemang med stöd i texten innehålla? Ge också exempel på bindeord du kan använda.",
+      "Svara ur minnet, utan text: Vilka steg tar du för att bygga ett utvecklat resonemang om en text? Ge också exempel på bindeord du kan använda.",
     criteria: ["Delarna i ett resonemang", "Bindeord"],
     rubric:
-      "Eleven nämner påstående/ståndpunkt, belägg/stöd ur texten, förklaring (varför), följd/konsekvens och gärna motargument/andra perspektiv, samt ger exempel på bindeord (eftersom, därför, vilket leder till, det innebär att, samtidigt, å andra sidan).",
+      "Eleven nämner de viktigaste stegen, med egna ord eller med lektionens: hitta stöd/belägg i texten, tolka eller förklara vad det betyder, analysera orsak och följd, och ta ställning (påstående). Gärna också andra sidan/motargument och att sätta in frågan i ett större sammanhang. Minst tre av stegen ska finnas med. Eleven ger också exempel på bindeord (eftersom, därför, vilket leder till, det innebär att, samtidigt, å andra sidan).",
     fallbackFeedback:
-      "Påstående → belägg → förklaring (eftersom) → följd (vilket leder till) → andra sidan (samtidigt).",
+      "Hitta stödet → tolka → analysera (eftersom, vilket leder till, samtidigt) → sätt in i ett sammanhang → ta ställning.",
   },
 };

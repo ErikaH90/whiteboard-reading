@@ -40,6 +40,25 @@ export const LEVEL_LABELS: Record<MapLevel, string> = {
   3: "välutvecklad",
 };
 
+/**
+ * Nivåorden så som kunskapskraven i svenska för årskurs 9 uttrycker dem:
+ * läsförståelsen är grundläggande, god eller mycket god; eleven sammanfattar
+ * med viss, god eller mycket god säkerhet; resonemangen är enkla, utvecklade
+ * eller välutvecklade.
+ */
+const CRITERIA_WORDS: Record<QuestionCategory, [string, string, string]> = {
+  texttyp: ["grundläggande", "god", "mycket god"],
+  pa_raderna: ["grundläggande", "god", "mycket god"],
+  mellan_raderna: ["grundläggande", "god", "mycket god"],
+  sammanfatta: ["viss säkerhet", "god säkerhet", "mycket god säkerhet"],
+  resonera: ["enkelt", "utvecklat", "välutvecklat"],
+};
+
+/** Nivån med kunskapskravens ord för just den förmågan. */
+export function levelLabel(category: QuestionCategory, level: MapLevel): string {
+  return level === 0 ? LEVEL_LABELS[0] : CRITERIA_WORDS[category][level - 1];
+}
+
 export const EMPTY_MAP: ReadingMap = {
   texttyp: 0,
   pa_raderna: 0,

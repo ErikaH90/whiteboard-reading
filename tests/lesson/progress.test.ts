@@ -98,3 +98,22 @@ describe("subSteps (uppgiften i mindre steg)", () => {
     expect(step.ask).toContain("något eget");
   });
 });
+
+import { levelLabel } from "../../app/lesson/progress";
+
+describe("levelLabel (kunskapskravens ord per förmåga)", () => {
+  it("kallar resonemang enkelt, utvecklat och välutvecklat", () => {
+    expect([1, 2, 3].map((l) => levelLabel("resonera", l as 1 | 2 | 3))).toEqual([
+      "enkelt",
+      "utvecklat",
+      "välutvecklat",
+    ]);
+  });
+
+  it("mäter sammanfattning i säkerhet och läsförståelse som grundläggande, god och mycket god", () => {
+    expect(levelLabel("sammanfatta", 1)).toBe("viss säkerhet");
+    expect(levelLabel("sammanfatta", 3)).toBe("mycket god säkerhet");
+    expect(levelLabel("mellan_raderna", 2)).toBe("god");
+    expect(levelLabel("texttyp", 0)).toBe("inte visat än");
+  });
+});

@@ -17,7 +17,7 @@ export type Interest = "sport" | "gaming" | "natur";
  * Nivå 2 och 3 lägger till fler stycken (mer information att sålla i)
  * med svårare ord. Frågorna går alltid att besvara utifrån grundtexten.
  */
-export type Level = 1 | 2 | 3;
+export type Level = 1 | 2 | 3 | 4;
 
 /** Progressionen inom varje del: modellering → träna själv → återkalla utan stöd. */
 export type Phase =
@@ -27,7 +27,6 @@ export type Phase =
   | "traning"
   | "aterkallning"
   | "karta"
-  | "diktamen"
   | "diagnos"
   | "resultat";
 
@@ -39,12 +38,25 @@ export type ReadingText = {
   paragraphs: string[];
   /** Extra stycken som läggs till på nivå 2 och uppåt. */
   level2?: string[];
-  /** Extra stycken som läggs till på nivå 3. */
+  /** Extra stycken som läggs till på nivå 3 och uppåt. */
   level3?: string[];
+  /** Extra stycken som läggs till på nivå 4: steget mot provtextens längd. */
+  level4?: string[];
   /** Undertecknare e.d. som alltid ska stå sist. */
   signature?: string;
   /** Ordförklaringar – visas bara på nivå 1 när stöd är tillåtet. */
   glossary?: { term: string; meaning: string }[];
+  /** Textens layout: vilka stycken i grundtexten som är ingress eller underrubrik. */
+  layout?: Record<number, "ingress" | "underrubrik">;
+  /**
+   * Förutspå: innan eleven läser gissar hen utifrån rubriken vad texten
+   * handlar om. `right` är det alternativ som stämmer.
+   */
+  predict?: { options: string[]; right: number };
+  /** Uttryck och bildspråk i grundtexten som Edda går igenom före läsningen. */
+  expressions?: { phrase: string; meaning: string }[];
+  /** Bild som hör till texten, med bildtext. */
+  image?: { src: string; alt: string; caption?: string };
 };
 
 /** En liten AI-stöttning: tips på tavlan + markering i texten. */
@@ -75,6 +87,28 @@ export type ChoiceTask = {
   correctFeedback: string;
   incorrectFeedback: string;
   hint?: Hint;
+  /**
+   * Eleven svarar genom att klicka på meningen i texten där svaret står, i
+   * stället för att välja ett alternativ. Meningen är den som innehåller
+   * `hint.highlight`.
+   */
+  click?: boolean;
+};
+
+/**
+ * Para ihop rubrik med stycke: Edda markerar ett stycke i taget i grundtexten
+ * och eleven väljer rubriken som säger styckets huvudtanke.
+ */
+export type MatchTask = {
+  kind: "match";
+  category: QuestionCategory;
+  prompt: string;
+  /** Det Edda säger innan uppgiften. */
+  say?: string;
+  /** En rubrik per stycke i grundtexten, i styckenas ordning. */
+  headings: string[];
+  /** Det Edda säger när alla rubriker sitter. */
+  done: string;
 };
 
 export type FreeTask = {
@@ -95,6 +129,8 @@ export type FreeTask = {
     /** Stödorden som står kvar på tavlan, med stället i texten hon pekar på. */
     points: { label: string; highlight?: string }[];
   };
+  /** Poäng på frågan, som på nationella provet. Visar hur utförligt svaret ska vara. */
+  points?: number;
   /** Egen bocklista för frågan. Annars gäller standardkraven för förmågan. */
   criteria?: string[];
   hint?: Hint;
@@ -105,36 +141,48 @@ export type FreeTask = {
 export type ThinkAloudTask = {
   kind: "think_aloud";
   category: QuestionCategory;
+  /** Egen rubrik i Eddas ruta, t.ex. "Innan jag läser". */
+  heading?: string;
   intro: string;
   /**
    * En tanke i taget. `label` är stödordet som står på tavlan medan Edda
    * säger `text` – eleven ska inte behöva läsa och lyssna på samma mening.
    */
-  thoughts: { label: string; text: string; highlight?: string }[];
+  thoughts: {
+    label: string;
+    text: string;
+    highlight?: string;
+    /** Det Edda tittar på som inte är löptext: källan, titeln eller bilden. */
+    look?: "source" | "title" | "image";
+  }[];
   summary: string;
 };
 
 export type InterestTask = { kind: "interest"; prompt: string };
-export type DictationTask = { kind: "dictation"; prompt: string };
 export type ResultTask = { kind: "result" };
 /** Läskartan som visas när en del är klar. */
 export type MapTask = { kind: "map" };
 
 export type Task =
   | ChoiceTask
+  | MatchTask
   | FreeTask
   | ThinkAloudTask
   | InterestTask
-  | DictationTask
   | MapTask
   | ResultTask;
 
 /** Innehåll som är specifikt för ett intresse inom en del. */
 export type ThemeContent = {
   practiceText: ReadingText;
-  practice: (ChoiceTask | FreeTask)[];
+  practice: (ChoiceTask | FreeTask | MatchTask)[];
   recallText: ReadingText;
   recall: (ChoiceTask | FreeTask)[];
+  /**
+   * Analys med koppling till andra texter: eleven jämför delens text med
+   * återkallningstexten från en tidigare del. Bedöms utan stöd.
+   */
+  compare?: { withPart: 1 | 2 | 3 | 4; task: FreeTask };
 };
 
 export type PartDefinition = {
@@ -146,7 +194,11 @@ export type PartDefinition = {
   bridge: string;
   model: {
     text: ReadingText;
+    /** Det Edda gör innan hon läser. Kommer före `thinkAloud` när det finns. */
+    before?: ThinkAloudTask;
     thinkAloud: ThinkAloudTask;
+    /** Provteknik: så gör Edda på nationella provet. Kommer efter `thinkAloud`. */
+    exam?: ThinkAloudTask;
     example: ChoiceTask;
   };
   themes: Record<Interest, ThemeContent>;
@@ -164,6 +216,8 @@ export type LessonStep = {
   textKey: string | null;
   /** true om texten finns i flera nivåer och ska anpassas. */
   leveled: boolean;
+  /** En tidigare läst text som eleven jämför med. Visas som en egen flik. */
+  compareWith?: ReadingText;
   /** Extra träning som eleven själv har valt från läskartan. */
   extra?: boolean;
   task: Task;

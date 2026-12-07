@@ -1,6 +1,7 @@
 import type { QuestionCategory } from "../types";
 import {
   LEVEL_LABELS,
+  levelLabel,
   MAP_CATEGORIES,
   MAP_LABELS,
   readyForDiagnos,
@@ -51,7 +52,7 @@ function ringFill(level: MapLevel, ring: number): string {
 }
 
 function summary(map: ReadingMap): string {
-  return MAP_CATEGORIES.map((c) => `${MAP_LABELS[c]}: ${LEVEL_LABELS[map[c]]}`).join(", ");
+  return MAP_CATEGORIES.map((c) => `${MAP_LABELS[c]}: ${levelLabel(c, map[c])}`).join(", ");
 }
 
 export function ReadingMapChart({
@@ -92,7 +93,7 @@ export function ReadingMapChart({
             {...(interactive && {
               role: "button",
               tabIndex: 0,
-              "aria-label": `${MAP_LABELS[category]}: ${LEVEL_LABELS[level]}. Visa tips av Edda.`,
+              "aria-label": `${MAP_LABELS[category]}: ${levelLabel(category, level)}. Visa tips av Edda.`,
               "aria-pressed": selected === category,
               onClick: () => onSelect(category),
               onKeyDown: (e: React.KeyboardEvent) => {
@@ -172,11 +173,13 @@ export function ReadingMapChart({
 }
 
 /** Förklaringen under kartan. */
-export function ReadingMapLegend() {
+export function ReadingMapLegend({ category }: { category?: QuestionCategory }) {
+  // Med en förmåga vald visas kunskapskravens ord för just den
+  const label = (level: MapLevel) => (category ? levelLabel(category, level) : LEVEL_LABELS[level]);
   const items: { label: string; fill: string; width: string }[] = [
-    { label: LEVEL_LABELS[1], fill: YELLOW, width: "34%" },
-    { label: LEVEL_LABELS[2], fill: GREEN, width: "67%" },
-    { label: LEVEL_LABELS[3], fill: GREEN, width: "100%" },
+    { label: label(1), fill: YELLOW, width: "34%" },
+    { label: label(2), fill: GREEN, width: "67%" },
+    { label: label(3), fill: GREEN, width: "100%" },
   ];
   return (
     <ul className="flex flex-wrap justify-center gap-x-7 gap-y-2">
@@ -193,7 +196,7 @@ export function ReadingMapLegend() {
 }
 
 /** Den lilla "tårtbiten" som Edda ger efter ett bedömt svar. */
-export function LevelWedge({ level }: { level: MapLevel }) {
+export function LevelWedge({ level, category }: { level: MapLevel; category?: QuestionCategory }) {
   const rings: [number, number][] = [
     [14, 26],
     [30, 42],
@@ -212,7 +215,9 @@ export function LevelWedge({ level }: { level: MapLevel }) {
           />
         ))}
       </svg>
-      <span className="text-xs text-zinc-500">{LEVEL_LABELS[level]}</span>
+      <span className="text-center text-xs text-zinc-500">
+        {category ? levelLabel(category, level) : LEVEL_LABELS[level]}
+      </span>
     </span>
   );
 }

@@ -14,28 +14,88 @@ export const DEL2: PartDefinition = {
     text: {
       title: "Varför sover tonåringar för lite?",
       source: "Artikel i en webbtidning",
+      image: {
+        src: "/texter/mobil-i-morkret.jpg",
+        alt: "Tre personer ligger på rygg i ett mörkt rum och håller var sin mobil ovanför ansiktet.",
+        caption: "Mobilen följer ofta med i sängen.",
+      },
+      layout: { 0: "ingress", 2: "underrubrik", 4: "underrubrik" },
       paragraphs: [
+        "Många tonåringar sover för lite. Forskare pekar på två förklaringar, och en skola har provat en lösning.",
         "Tonåringar behöver mellan åtta och tio timmars sömn per natt. Ändå sover många högstadieelever betydligt mindre än så under skolveckorna.",
+        "Kroppen och mobilen",
         "En förklaring är att kroppens inre klocka förskjuts i tonåren: man blir trött senare på kvällen. En annan är mobilen. Många ligger kvar med skärmen i sängen långt efter att lampan har släckts.",
+        "Ett försök med senare start",
         "På en skola i Norrland testade man att börja skoldagen en timme senare. Efter en termin hade frånvaron från första lektionen nästan halverats, och lärarna berättade att eleverna var piggare och mer delaktiga.",
       ],
+    },
+    // Innan Edda läser: hon tittar på texten och bestämmer vad hon letar efter
+    before: {
+      kind: "think_aloud",
+      category: "pa_raderna",
+      heading: "Innan jag läser",
+      intro:
+        "En van läsare börjar inte läsa direkt. Först tittar jag på texten. Det går fort, och sedan är resten lättare.",
+      thoughts: [
+        {
+          label: "Granska texten",
+          text: "Först granskar jag texten. Var kommer den ifrån? Det står 'Artikel i en webbtidning'. Då väntar jag mig fakta och förklaringar, inte en berättelse.",
+          look: "source",
+        },
+        {
+          label: "Granska titeln",
+          text: "Sedan läser jag titeln: Varför sover tonåringar för lite? Titeln är en fråga. Då vet jag vad texten ska svara på.",
+          look: "title",
+        },
+        {
+          label: "Titta på bilden",
+          text: "Jag tittar på bilden. Tre personer ligger i mörkret med var sin mobil. Bilden säger mig att mobilen har med saken att göra.",
+          look: "image",
+        },
+        {
+          label: "Spana in layouten",
+          text: "Nu spanar jag in hur texten ser ut. Överst står en ingress i fet stil, som säger det viktigaste. Sedan kommer två underrubriker. De visar vilka delar texten har.",
+          highlight: "Kroppen och mobilen",
+        },
+        {
+          label: "Förutspå",
+          text: "Nu förutspår jag. Jag tror att texten förklarar varför unga sover för lite, att mobilen är en orsak och att en skola har provat något. När jag läser ser jag om jag hade rätt.",
+        },
+        {
+          label: "Ställ frågor till texten",
+          text: "Till sist ställer jag egna frågor till texten. Hur mycket sömn behöver man? Vad gjorde skolan, och hjälpte det? Nu har jag något att leta efter när jag läser.",
+        },
+      ],
+      summary:
+        "Innan jag läser: granska texten och titeln → titta på bilden och layouten → förutspå → ställ frågor till texten.",
     },
     thinkAloud: {
       kind: "think_aloud",
       category: "mellan_raderna",
+      heading: "Medan jag läser",
       intro:
-        "Nu visar jag HUR jag läser. Jag läser inte allt på samma sätt. Jag väljer lästeknik efter vad jag letar efter.",
+        "Nu läser jag. Jag läser inte allt på samma sätt. Jag väljer lästeknik efter vad jag letar efter.",
       thoughts: [
         {
           label: "Skumläsa för överblick",
-          text: "Först skumläser jag rubriken och första meningen i varje stycke. Då ser jag att texten handlar om sömn, om varför unga sover för lite och om ett försök på en skola.",
+          text: "Först skumläser jag ingressen, underrubrikerna och första meningen i varje stycke. Texten handlar om sömn, om kroppen och mobilen, och om ett försök på en skola. Jag gissade rätt.",
           highlight:
             "Tonåringar behöver mellan åtta och tio timmars sömn per natt.",
         },
         {
           label: "Sökläsa: på raderna",
-          text: "Om frågan är 'Hur mycket sömn behöver tonåringar?' sökläser jag efter siffror. Svaret står ordagrant: åtta till tio timmar. Det kallas att läsa PÅ raderna.",
+          text: "Min första fråga var: hur mycket sömn behöver man? Jag sökläser efter siffror. Svaret står ordagrant: åtta till tio timmar. Det kallas att läsa PÅ raderna.",
           highlight: "mellan åtta och tio timmars sömn",
+        },
+        {
+          label: "Red ut svåra ord",
+          text: "Här står ett svårt ord: förskjuts. Jag stannar och läser resten av meningen: man blir trött senare på kvällen. Då förstår jag att klockan flyttas fram. Texten runt ordet hjälper mig.",
+          highlight: "förskjuts",
+        },
+        {
+          label: "Skapa inre bilder",
+          text: "Jag gör en bild i huvudet av det jag läser. Ett mörkt rum där lampan är släckt, och bara mobilen lyser upp ett ansikte. Med bilden minns jag det bättre.",
+          highlight: "Många ligger kvar med skärmen i sängen långt efter att lampan har släckts.",
         },
         {
           label: "Leta ledtrådar",
@@ -53,7 +113,31 @@ export const DEL2: PartDefinition = {
         },
       ],
       summary:
-        "Kom ihåg: Skumläs för att få en överblick → sökläs efter fakta (PÅ raderna) → närläs och kombinera ledtrådar för att dra slutsatser (MELLAN raderna).",
+        "Medan jag läser: skumläs för överblick → sökläs efter fakta (PÅ raderna) → red ut svåra ord och skapa inre bilder → närläs och kombinera ledtrådar (MELLAN raderna).",
+    },
+    // Provteknik: på nationella provet måste man också förstå vad frågan vill ha
+    exam: {
+      kind: "think_aloud",
+      category: "pa_raderna",
+      heading: "På provet: tolka frågan rätt",
+      intro:
+        "På nationella provet räcker det inte att förstå texten. Du måste också förstå frågan. Så här läser jag en fråga.",
+      thoughts: [
+        {
+          label: "Hitta frågeordet",
+          text: "Frågan är: Förklara varför tonåringar sover för lite. Jag letar upp frågeordet: förklara. Då räcker det inte att räkna upp saker. Jag måste säga varför.",
+        },
+        {
+          label: "Hur många saker?",
+          text: "Sedan ser jag hur mycket frågan vill ha. Ge två förklaringar, står det. Då letar jag efter två i texten. Inte en, och inte fem.",
+          highlight: "En förklaring är att kroppens inre klocka förskjuts i tonåren",
+        },
+        {
+          label: "Ur texten eller eget?",
+          text: "Till sist: var ska svaret komma ifrån? Står det enligt texten håller jag mig till texten. Står det vad tycker du tar jag ställning själv, men jag stöder mig ändå på texten.",
+        },
+      ],
+      summary: "Tolka frågan: frågeordet → hur många saker → ur texten eller eget.",
     },
     example: {
       kind: "choice",
@@ -89,6 +173,9 @@ export const DEL2: PartDefinition = {
       practiceText: {
         title: "Målvakten som nästan slutade",
         source: "Reportage",
+        expressions: [
+          { phrase: "lägga av", meaning: "sluta" },
+        ],
         paragraphs: [
           "Elin var tretton år när hon bestämde sig för att lägga av med hockeyn. Hon var den enda tjejen i laget, och i omklädningsrummet pratade ingen med henne.",
           "– Jag älskade att stå i mål, men jag gick hem och grät efter nästan varje träning, berättar hon.",
@@ -104,15 +191,16 @@ export const DEL2: PartDefinition = {
         {
           kind: "choice",
           category: "pa_raderna",
-          prompt: "Läs PÅ raderna: Hur gammal var Elin när hon ville sluta med hockeyn?",
+          prompt: "Klicka på meningen i texten där det står hur gammal Elin var när hon ville sluta.",
+          click: true,
           options: [
             { id: "A", text: "Sjutton år", isCorrect: false },
             { id: "B", text: "Tretton år", isCorrect: true },
             { id: "C", text: "Femton år", isCorrect: false },
           ],
-          correctFeedback: "Rätt! Det stod ordagrant i första meningen. Du sökläste på raderna.",
+          correctFeedback: "Rätt! Där står det ordagrant. Du sökläste på raderna.",
           incorrectFeedback:
-            "Rätt svar är B. Det står i första meningen: 'Elin var tretton år när...'. Sökläs efter siffror och åldrar.",
+            "Svaret står i första meningen: 'Elin var tretton år när...'. Sökläs efter siffror och åldrar.",
           hint: {
             text: "Sökläs efter en ålder i början av texten.",
             highlight: "Elin var tretton år",
@@ -206,6 +294,10 @@ export const DEL2: PartDefinition = {
       practiceText: {
         title: "Laget som aldrig har träffats",
         source: "Reportage",
+        expressions: [
+          { phrase: "gick ner", meaning: "slutade fungera" },
+          { phrase: "på riktigt", meaning: "i verkligheten, inte bara på nätet" },
+        ],
         paragraphs: [
           "Varje torsdag klockan 19 loggar fem tonåringar in på samma server. De bor i fyra olika länder och har aldrig träffats på riktigt.",
           "– Vi pratar engelska med varandra, men Lukas från Tyskland har lärt oss några tyska svordomar, skrattar Noah, 15, från Malmö.",
@@ -223,15 +315,16 @@ export const DEL2: PartDefinition = {
         {
           kind: "choice",
           category: "pa_raderna",
-          prompt: "Läs PÅ raderna: I hur många länder bor spelarna?",
+          prompt: "Klicka på meningen i texten där det står i hur många länder spelarna bor.",
+          click: true,
           options: [
             { id: "A", text: "Fem", isCorrect: false },
             { id: "B", text: "Fyra", isCorrect: true },
             { id: "C", text: "Två", isCorrect: false },
           ],
-          correctFeedback: "Rätt! Det står ordagrant i första stycket. Du sökläste på raderna.",
+          correctFeedback: "Rätt! Där står det ordagrant. Du sökläste på raderna.",
           incorrectFeedback:
-            "Rätt svar är B. Fem är antalet spelare, men de bor i fyra olika länder. Läs noga vad siffran gäller!",
+            "Svaret står i andra meningen. Fem är antalet spelare, men de bor i fyra olika länder. Läs noga vad siffran gäller!",
           hint: {
             text: "Det finns två siffror i första stycket. Vilken handlar om länder?",
             highlight: "De bor i fyra olika länder",
@@ -345,14 +438,15 @@ export const DEL2: PartDefinition = {
         {
           kind: "choice",
           category: "pa_raderna",
-          prompt: "Läs PÅ raderna: Varifrån kom vargarna som vandrade in till Sverige?",
+          prompt: "Klicka på meningen i texten där det står varifrån vargarna kom.",
+          click: true,
           options: [
             { id: "A", text: "Från Norge och Danmark", isCorrect: false },
             { id: "B", text: "Från Finland och Ryssland", isCorrect: true },
             { id: "C", text: "Från Tyskland", isCorrect: false },
           ],
-          correctFeedback: "Rätt! Det står ordagrant i första stycket. Du sökläste på raderna.",
-          incorrectFeedback: "Rätt svar är B. Sökläs efter landsnamn i första stycket.",
+          correctFeedback: "Rätt! Där står det ordagrant. Du sökläste på raderna.",
+          incorrectFeedback: "Svaret står i andra meningen i första stycket. Sökläs efter landsnamn.",
           hint: {
             text: "Sökläs efter landsnamn i första stycket.",
             highlight: "vandrade några vargar in från Finland och Ryssland",

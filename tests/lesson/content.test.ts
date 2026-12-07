@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { criteriaFor } from "../../app/lesson/criteria";
-import { INTERESTS, PARTS, buildSteps, paragraphsFor } from "../../app/lesson/flow";
+import {
+  INTERESTS,
+  PARTS,
+  buildSteps,
+  paragraphsFor,
+  predictionNote,
+  prepareFor,
+  sentencesOf,
+} from "../../app/lesson/flow";
 import { DIAGNOS_TEXT } from "../../app/lesson/content/diagnos";
 import type { LessonStep, ReadingText } from "../../app/lesson/types";
 
@@ -9,7 +17,7 @@ import type { LessonStep, ReadingText } from "../../app/lesson/types";
 const allSteps: LessonStep[] = INTERESTS.flatMap((i) => buildSteps(i.id));
 const label = (s: LessonStep) => s.id;
 
-const words = (t: ReadingText, level: 1 | 2 | 3) =>
+const words = (t: ReadingText, level: 1 | 2 | 3 | 4) =>
   paragraphsFor(t, level).join(" ").split(/\s+/).filter(Boolean).length;
 
 /** Fraser som markeras måste finnas ordagrant i grundtexten (nivå 1). */
@@ -100,12 +108,36 @@ describe("progression mot nationella provet", () => {
     const longest = Math.max(
       ...PARTS.flatMap((p) =>
         Object.values(p.themes).flatMap((th) => [
-          words(th.practiceText, 3),
-          words(th.recallText, 3),
+          words(th.practiceText, 4),
+          words(th.recallText, 4),
         ]),
       ),
     );
     expect(words(DIAGNOS_TEXT, 1)).toBeGreaterThan(longest);
+  });
+
+  it("slutdiagnosen har ungefär samma längd som en sakprosatext på nationella provet", () => {
+    expect(words(DIAGNOS_TEXT, 1)).toBeGreaterThan(800);
+    expect(words(DIAGNOS_TEXT, 1)).toBeLessThan(1100);
+  });
+
+  it("texterna i del 3 och 4 har en fjärde nivå som är tydligt längre", () => {
+    for (const p of PARTS.filter((x) => x.part >= 3)) {
+      for (const th of Object.values(p.themes)) {
+        for (const text of [th.practiceText, th.recallText]) {
+          expect(text.level4?.length, text.title).toBeGreaterThan(0);
+          expect(words(text, 4), text.title).toBeGreaterThan(words(text, 3) + 60);
+        }
+      }
+    }
+  });
+
+  it("underrubrikerna i slutdiagnosen pekar på korta rader", () => {
+    for (const [index, kind] of Object.entries(DIAGNOS_TEXT.layout ?? {})) {
+      const paragraph = DIAGNOS_TEXT.paragraphs[Number(index)];
+      expect(paragraph, index).toBeDefined();
+      if (kind === "underrubrik") expect(paragraph.split(" ").length).toBeLessThan(8);
+    }
   });
 });
 
@@ -129,6 +161,8 @@ describe("träning: hjälpen kommer utan att eleven ber om den", () => {
     "%s har ledtråd, och fritextfrågor har en omvisning",
     (_, s) => {
       const t = s.task;
+      // Rubrikparningen stöttar på sitt eget sätt: Edda markerar ett stycke i taget
+      if (t.kind === "match") return;
       if (t.kind !== "choice" && t.kind !== "free") throw new Error("fel uppgiftstyp");
       expect(t.hint?.text.trim().length).toBeGreaterThan(0);
       if (t.kind === "free") {
@@ -159,5 +193,88 @@ describe("bocklistan", () => {
     expect(criteria.length).toBeGreaterThanOrEqual(1);
     expect(criteria.length).toBeLessThanOrEqual(3);
     for (const c of criteria) expect(c.length, c).toBeLessThanOrEqual(30);
+  });
+});
+
+describe("lekfulla övningar i träningen", () => {
+  const practice = allSteps.filter((s) => s.phase === "traning");
+
+  it("låter eleven klicka fram svaret i texten när frågan gäller det som står på raderna", () => {
+    const clicks = practice.filter((s) => s.task.kind === "choice" && s.task.click);
+    expect(clicks.length).toBeGreaterThanOrEqual(3);
+    for (const s of clicks) {
+      if (s.task.kind !== "choice") continue;
+      expect(s.task.category).toBe("pa_raderna");
+      const target = s.task.hint?.highlight;
+      expect(target, s.id).toBeTruthy();
+      // Svaret ska stå i exakt en mening, annars går det inte att klicka rätt
+      const hits = paragraphsFor(s.text!, 1)
+        .flatMap(sentencesOf)
+        .filter((sentence) => sentence.includes(target!));
+      expect(hits, s.id).toHaveLength(1);
+      expect(s.task.prompt).not.toMatch(/\b[ABC]\b/);
+      expect(s.task.incorrectFeedback).not.toContain("Rätt svar är");
+    }
+  });
+
+  it("har en rubrik per stycke i grundtexten i rubrikparningen, före sammanfattningen", () => {
+    const matches = practice.filter((s) => s.task.kind === "match");
+    expect(matches).toHaveLength(INTERESTS.length);
+    for (const s of matches) {
+      if (s.task.kind !== "match") continue;
+      expect(s.task.headings).toHaveLength(s.text!.paragraphs.length);
+      expect(new Set(s.task.headings).size).toBe(s.task.headings.length);
+      const steps = allSteps.filter((x) => x.textKey === s.textKey);
+      expect(steps[0].id).toBe(s.id);
+      expect(steps.some((x) => x.task.kind === "free")).toBe(true);
+    }
+  });
+
+  it("delar stycken i hela meningar utan att tappa text", () => {
+    const p = "Elin var tretton år. – Jag älskade det, säger hon. Vad hände sedan?";
+    expect(sentencesOf(p)).toHaveLength(3);
+    expect(sentencesOf(p).join("")).toBe(p);
+  });
+});
+
+describe("innan du läser", () => {
+  const practiceTexts = [
+    ...new Map(
+      allSteps.filter((s) => s.phase === "traning" && s.text).map((s) => [s.textKey, s.text!]),
+    ).values(),
+  ];
+
+  it.each(practiceTexts.map((t) => [t.title, t] as const))(
+    "%s har ett stopp före läsningen på de lägre nivåerna",
+    (_, t) => {
+      const prep = prepareFor(t, 1);
+      expect(prep).not.toBeNull();
+      expect(prep!.right).toBeGreaterThanOrEqual(0);
+      expect(prep!.right).toBeLessThan(prep!.options.length);
+      expect(prepareFor(t, 3)).toBeNull();
+    },
+  );
+
+  it("förbereder bara uttryck som faktiskt står i grundtexten", () => {
+    for (const t of practiceTexts) {
+      for (const e of t.expressions ?? []) {
+        const inTitle = t.title.includes(e.phrase);
+        expect(inTitle || inBaseText(t, e.phrase), `${t.title}: ${e.phrase}`).toBe(true);
+      }
+    }
+  });
+
+  it("använder både förutspå och ord och bildspråk", () => {
+    const kinds = new Set(practiceTexts.map((t) => prepareFor(t, 1)?.kind));
+    expect(kinds).toEqual(new Set(["predict", "words"]));
+    expect(practiceTexts.some((t) => (t.expressions ?? []).length > 0)).toBe(true);
+  });
+
+  it("säger efter läsningen om gissningen stämde", () => {
+    const t = practiceTexts.find((x) => x.predict)!;
+    expect(predictionNote(t, t.predict!.right)).toContain("rätt");
+    const wrong = (t.predict!.right + 1) % t.predict!.options.length;
+    expect(predictionNote(t, wrong)).toContain(t.predict!.options[wrong]);
+    expect(predictionNote(t, undefined)).toBeNull();
   });
 });

@@ -103,6 +103,14 @@ export const DEL1: PartDefinition = {
       practiceText: {
         title: "Gör idrotten gratis för alla unga",
         source: "Debattartikel",
+        predict: {
+          options: [
+            "Någon tycker att unga ska slippa betala för att idrotta",
+            "Hur man startar en idrottsförening",
+            "Vilka idrotter som är dyrast",
+          ],
+          right: 0,
+        },
         paragraphs: [
           "Alla barn borde få chansen att idrotta, oavsett hur mycket pengar familjen har. Ändå kostar en säsong i en fotbollsklubb ofta flera tusen kronor. Det är orimligt.",
           "Därför kräver vi att kommunen betalar medlemsavgiften för alla under 16 år. Rörelse gör att unga mår bättre, sover bättre och klarar skolan bättre.",
@@ -182,6 +190,14 @@ export const DEL1: PartDefinition = {
       practiceText: {
         title: "Skola startar e-sportprofil",
         source: "Nyhetsartikel",
+        predict: {
+          options: [
+            "Ett spel som har blivit populärt på rasterna",
+            "En skola som låter elever välja e-sport",
+            "Varför e-sport är dåligt för unga",
+          ],
+          right: 1,
+        },
         paragraphs: [
           "Från och med hösten kan elever på Norrby gymnasium välja e-sport som profil. Utbildningen omfattar fem timmar i veckan med spelträning, taktik och fysisk träning.",
           "– Många tror att e-sport bara handlar om att sitta still, men våra elever kommer också att träna kondition och lära sig om sömn, säger rektor Amir Haddad.",
@@ -260,6 +276,14 @@ export const DEL1: PartDefinition = {
       practiceText: {
         title: "Därför är bina viktiga",
         source: "Faktatext",
+        predict: {
+          options: [
+            "Hur man blir biodlare",
+            "Varför bin sticks",
+            "Vilken nytta bin gör",
+          ],
+          right: 2,
+        },
         paragraphs: [
           "Ungefär en tredjedel av den mat vi äter är beroende av att insekter pollinerar växterna. Bin flyger från blomma till blomma och för med sig pollen, vilket gör att växterna kan bilda frukt och frön.",
           "I Sverige finns nästan 300 olika arter av bin. De flesta lever ensamma och bygger bon i marken eller i gamla trästammar.",

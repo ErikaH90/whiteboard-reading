@@ -33,9 +33,20 @@ export type Evaluation = {
   checks: boolean[];
   /** Det ställe i texten som Edda pekar på. Tomt om det inte finns något. */
   quote: string;
+  /** Vad som finns i ett resonerande svar. Nivån räknas ut ur detta, se reasoningQuality. */
+  reasoning?: Reasoning;
   strength: string;
   nextStep: string;
   boardFeedback: string;
+};
+
+export type Reasoning = {
+  claim: boolean;
+  evidence: boolean;
+  /** Antal orsaker och följder som eleven kopplar till sitt påstående. */
+  links: number;
+  otherSide: boolean;
+  context: boolean;
 };
 
 export const DEFAULT_EVALUATION_MODEL = "gpt-4o-mini";
@@ -53,16 +64,25 @@ DINA REGLER VID BEDÖMNING (Hattie & Sadler):
    - Om FÖRSÖK är 2 eller högre MÅSTE första meningen berömma att eleven försökte igen och säga vad som blev bättre, t.ex. "Du gav inte upp, och nu har du med en följd också."
    - Om passed = false i fasen traning: andra meningen är EN kort följdfråga eller ett förslag på en strategi som för eleven vidare, t.ex. "Vad leder det till?" eller "Prova att börja med 'eftersom'." Ge aldrig svaret.
    - Om passed = true: ställ ingen fråga. Säg i stället kort vad som gör svaret starkt.
-5. passed: true om svaret i huvudsak uppfyller bedömningsmålet. På textnivå 1 räcker det att kärnan finns med. På nivå 3 krävs mer precision.
+5. passed: true om svaret i huvudsak uppfyller bedömningsmålet. På textnivå 1 räcker det att kärnan finns med. På nivå 3 och 4 krävs mer precision.
 6. analysis: skriv FÖRST en kort checklista. Ta de OBLIGATORISKA kraven i just den här frågan och dess BEDÖMNINGSMÅL ett i taget (inte de andra kategorierna) och skriv för varje krav "finns" (med elevens egna ord som bevis) eller "saknas". Bestäm sedan passed: true om alla obligatoriska krav finns.
 7. quality: svarets nivå enligt betygsstegen i årskurs 9. Bestäm passed FÖRST. quality ändrar aldrig passed.
+   Nivåerna följer kunskapskraven i svenska för årskurs 9:
    - inte_an: svaret visar inte förmågan än (fel, tomt eller utanför frågan).
-   - grundlaggande: kärnan finns, men svaret är kort eller bara delvis rätt. Enkelt och till viss del underbyggt.
-   - utvecklad: svaret uppfyller bedömningsmålet tydligt, med relevant stöd i texten när det finns en text.
-   - valutvecklad: svaret uppfyller målet med precision och nyans: träffsäkert textstöd, flera led eller perspektiv, och inget väsentligt saknas.
+   - grundlaggande: grundläggande läsförståelse. Kärnan finns, men svaret är kort eller bara delvis rätt.
+   - utvecklad: god läsförståelse. Svaret uppfyller bedömningsmålet tydligt, med relevant stöd i texten när det finns en text.
+   - valutvecklad: mycket god läsförståelse. Svaret uppfyller målet med precision och nyans, och inget väsentligt saknas.
+   För kategorin sammanfatta gäller säkerheten: grundlaggande = sammanfattar med viss säkerhet (ämnet finns, men något viktigt saknas eller detaljer tar plats), utvecklad = med god säkerhet (ämne och huvudpoänger, egna ord), valutvecklad = med mycket god säkerhet (allt väsentligt, inget onödigt, träffsäkra egna ord).
+   För kategorin resonera räknas nivån ut av systemet utifrån fältet reasoning (se punkt 10). nextStep ska då peka mot nästa nivå: från enkelt till utvecklat ("förklara varför och vad det leder till"), från utvecklat till välutvecklat ("ta med andra sidan" eller "vad betyder det i ett större sammanhang?").
    Stavning och språklig korrekthet påverkar aldrig quality.
 8. checks: gå igenom BOCKLISTAN i ordning och ge ett värde per rad: true om det finns i elevens svar, annars false. Lika många värden som rader.
 9. quote: en kort fras ORDAGRANT ur TEXTUNDERLAGET (högst 12 ord, exakt som den står) som du pekar på. Om passed = true: det ställe som elevens svar bygger på. Om passed = false: det ställe eleven bör titta närmare på. Tom sträng om det inte finns någon text.
+10. reasoning: fyll bara i för kategorin resonera när det finns ett textunderlag. Annars: false, false, 0, false, false. Läs elevens svar och notera vad som FINNS, hur enkelt det än är skrivet:
+   - claim: eleven tar ställning eller svarar på frågan ("jag tycker", "nej", "det är bra").
+   - evidence: eleven hänvisar till något som står i texten, ordagrant eller med egna ord.
+   - links: ANTALET orsaker och följder som eleven kopplar till sitt påstående. Räkna varje "eftersom", "för", "för att", "det betyder att" (orsak) och varje "vilket leder till", "det leder till", "så", "då", "därför" (följd) som faktiskt binder ihop två saker. Exempel: "de får skador för de gör samma sak hela tiden och då måste de sluta" = 2.
+   - otherSide: eleven väger in en motsatt synpunkt eller ett undantag ("samtidigt", "men", "å andra sidan").
+   - context: minst en mening lyfter frågan utanför texten: egna erfarenheter, samhället, andra texter eller vad det betyder för fler än dem texten handlar om.
 
 VAR RÄTTVIS, INTE PETIG:
 - Det som står med "gärna", "t.ex." eller "till exempel" är INTE krav. Det får aldrig vara skälet till passed = false.
@@ -85,7 +105,7 @@ VAD DU KONTROLLERAR PER KATEGORI:
 - pa_raderna: korrekt information som står uttryckligen i texten.
 - mellan_raderna: en logisk slutsats som inte står ordagrant, stödd av ledtrådar i texten.
 - sammanfatta: ämne och huvudpoänger (båda sidor om det finns), inga detaljer eller egna åsikter, egna ord.
-- resonera: ställningstagande, belägg ur texten, orsak → följd i minst två led, gärna andra sidan.
+- resonera: ställningstagande, belägg ur texten, orsak → följd i minst två led, gärna andra sidan och ett större sammanhang. Andra sidan och sammanhang krävs aldrig för passed, bara för nivån valutvecklad.
 
 FASER:
 - traning: eleven tränar med stöd. Var stöttande. nextStep ska vara en ledtråd som hjälper eleven att förbättra just det här svaret.
@@ -121,6 +141,19 @@ const schema = {
       type: "string",
       description: "Ordagrann fras ur textunderlaget som läraren pekar på, eller tom sträng.",
     },
+    reasoning: {
+      type: "object",
+      description: "Vad som finns i ett resonerande svar. Systemet räknar ut nivån.",
+      properties: {
+        claim: { type: "boolean" },
+        evidence: { type: "boolean" },
+        links: { type: "integer" },
+        otherSide: { type: "boolean" },
+        context: { type: "boolean" },
+      },
+      required: ["claim", "evidence", "links", "otherSide", "context"],
+      additionalProperties: false,
+    },
     strength: { type: "string" },
     nextStep: { type: "string" },
     boardFeedback: {
@@ -128,7 +161,7 @@ const schema = {
       description: "Det Edda säger högt till eleven. Max två korta meningar.",
     },
   },
-  required: ["analysis", "manipulation", "passed", "quality", "checks", "quote", "strength", "nextStep", "boardFeedback"],
+  required: ["analysis", "manipulation", "passed", "quality", "checks", "quote", "reasoning", "strength", "nextStep", "boardFeedback"],
   additionalProperties: false,
 } as const;
 
@@ -142,7 +175,7 @@ export function buildEvaluationPrompt(input: EvaluationInput): string {
 STEG-ID: ${input.stepId}
 KATEGORI: ${input.category}
 FAS: ${input.phase || "traning"}
-TEXTNIVÅ: ${input.level || 2} av 3
+TEXTNIVÅ: ${input.level || 2} av 4
 FÖRSÖK: ${
     input.attempt && input.attempt > 1
       ? `${Math.floor(input.attempt)} (eleven har fått återkoppling och försökt igen)`
@@ -171,6 +204,59 @@ const QUALITIES: Quality[] = ["inte_an", "grundlaggande", "utvecklad", "valutvec
 export function alignQuality(passed: boolean, quality: Quality): Quality {
   if (passed) return quality === "inte_an" ? "grundlaggande" : quality;
   return quality === "inte_an" ? "inte_an" : "grundlaggande";
+}
+
+/**
+ * Resonemangets nivå enligt kunskapskraven i svenska för årskurs 9:
+ * enkelt (påstående och belägg), utvecklat (dessutom orsak och följd i minst
+ * två led) eller välutvecklat (dessutom andra sidan och ett större sammanhang).
+ */
+export function reasoningQuality(r: Reasoning): Quality {
+  if (!r.claim || !r.evidence) return "inte_an";
+  if (r.links < 2) return "grundlaggande";
+  return r.otherSide && r.context ? "valutvecklad" : "utvecklad";
+}
+
+/**
+ * Bindeord som tydligt kopplar en orsak eller en följd till det eleven påstår.
+ * Tvetydiga småord ("så", "då", "för") räknas bara i de vändningar där de
+ * binder ihop två satser, så att talspråk och enkla meningar också räknas.
+ */
+const LINK_PHRASES = [
+  "eftersom",
+  "därför",
+  "för att",
+  "för (?:de|dom|dem|det|den|man|jag|vi|hon|han|hen)",
+  "på grund av",
+  "betyder att",
+  "innebär att",
+  "leder (?:det )?till",
+  "gör att",
+  "så att",
+  // "då och då" är ett tidsuttryck, inget led
+  "(?<!då )(?:och|så) då|då (?:måste|kan|blir|får|orkar|slutar)",
+];
+// \b räknar inte å, ä och ö som bokstäver, så ordgränserna skrivs ut
+const LINK_WORDS = LINK_PHRASES.map(
+  (phrase) => new RegExp(`(?<![a-zåäö])(?:${phrase})(?![a-zåäö])`, "g"),
+);
+
+/** Antal led i elevens svar, räknat på bindeorden. Modellen räknar ofta för lågt. */
+export function countLinks(answer: string): number {
+  const text = answer.toLowerCase();
+  return LINK_WORDS.reduce((sum, pattern) => sum + (text.match(pattern)?.length ?? 0), 0);
+}
+
+function isReasoning(value: unknown): value is Reasoning {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Record<string, unknown>;
+  return (
+    typeof r.claim === "boolean" &&
+    typeof r.evidence === "boolean" &&
+    typeof r.links === "number" &&
+    typeof r.otherSide === "boolean" &&
+    typeof r.context === "boolean"
+  );
 }
 
 /** Bocklistan ska ha exakt en bock per krav. Saknade värden följer godkännandet. */
@@ -237,6 +323,34 @@ export async function evaluateAnswer(
       quality: "inte_an",
       checks: new Array<boolean>(count).fill(false),
       quote: "",
+    };
+  }
+  // Ett resonemang om en text får sin nivå ur det som faktiskt finns i svaret.
+  // Ett utvecklat resonemang är alltid godkänt, och ett enkelt svar med
+  // påstående och belägg räknas som enkelt även när det inte räcker för godkänt.
+  // Gäller frågor med resonemangets bocklista, inte till exempel jämförelser av två texter
+  const reasoningTask = !input.criteria || input.criteria.includes("Orsak och följd");
+  if (
+    input.category === "resonera" &&
+    reasoningTask &&
+    input.sideText &&
+    isReasoning(result.reasoning)
+  ) {
+    const quality = reasoningQuality({
+      ...result.reasoning,
+      links: Math.max(result.reasoning.links, countLinks(input.studentAnswer)),
+    });
+    const passed = result.passed || quality === "utvecklad" || quality === "valutvecklad";
+    return {
+      ...result,
+      passed,
+      quality: passed && quality === "inte_an" ? "grundlaggande" : quality,
+      // Ett utvecklat resonemang har påstående, belägg och led: då är bocklistan uppfylld
+      checks:
+        quality === "utvecklad" || quality === "valutvecklad"
+          ? new Array<boolean>(count).fill(true)
+          : alignChecks(result.checks, count, passed),
+      quote: alignQuote(result.quote, input.sideText),
     };
   }
   return {

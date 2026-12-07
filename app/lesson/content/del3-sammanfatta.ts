@@ -76,6 +76,29 @@ export const DEL3: PartDefinition = {
       summary:
         "Min sammanfattning: 'Allt fler skolor förbjuder mobiler. De som är för menar att eleverna blir mer koncentrerade, medan kritiker anser att ett viktigt verktyg försvinner. Forskningen ger ännu inget tydligt svar.' Ämne + huvudpoänger + slutsats. Inga detaljer, inga egna åsikter.",
     },
+    // Provteknik: tiden på provet är begränsad
+    exam: {
+      kind: "think_aloud",
+      category: "sammanfatta",
+      heading: "På provet: förvalta tiden",
+      intro:
+        "På nationella provet har du begränsad tid. Den som fastnar på en fråga hinner inte visa vad hen kan på de andra. Så här gör jag.",
+      thoughts: [
+        {
+          label: "Titta igenom frågorna först",
+          text: "Först ser jag hur många frågor det är och hur många poäng de ger. Då vet jag ungefär hur lång tid varje fråga får ta.",
+        },
+        {
+          label: "Fastna inte",
+          text: "Om jag kör fast skriver jag det jag kan och går vidare. Ett halvt svar ger ofta poäng, men en tom rad ger ingenting.",
+        },
+        {
+          label: "Spara tid till slutet",
+          text: "De sista minuterna läser jag igenom mina svar. Då hittar jag ofta något jag glömde.",
+        },
+      ],
+      summary: "Förvalta tiden: titta igenom frågorna → fastna inte → spara tid till slutet.",
+    },
     example: {
       kind: "choice",
       category: "sammanfatta",
@@ -115,6 +138,14 @@ export const DEL3: PartDefinition = {
       practiceText: {
         title: "Ska barn få tävla?",
         source: "Informerande artikel",
+        predict: {
+          options: [
+            "Olika åsikter om barn och tävlingar",
+            "Reglerna i en viss tävling",
+            "Hur man vinner en tävling",
+          ],
+          right: 0,
+        },
         paragraphs: [
           "I många idrotter får barn under tolv år inte tävla om placeringar. Ingen räknar mål i matcherna, och alla som deltar i en tävling får samma medalj.",
           "Tanken är att barn ska ha roligt och utvecklas i sin egen takt. Många barn slutar idrotta i tidiga tonåren, ofta för att kraven känns för höga.",
@@ -127,12 +158,26 @@ export const DEL3: PartDefinition = {
         level3: [
           "Några förbund har valt en mellanväg: resultat noteras, men inga tabeller eller rankningar publiceras förrän barnen är tretton år. Det ska ge barnen möjlighet att mäta sin egen utveckling utan att ständigt jämföras med andra.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Forskning om motivation tyder på att det spelar roll varför man tränar. Den som tränar för att bli bättre än sig själv fortsätter oftare länge. Den som mest tränar för att slå andra tappar lättare lusten när resultaten uteblir. Det brukar användas som ett skäl att vänta med tabeller och rankningar.",
+          "Samtidigt berättar många barn att de räknar målen ändå, även när de vuxna inte gör det. En tränare i ett flicklag i handboll säger att spelarna alltid vet hur matchen slutade. Enligt henne är det inte resultatet i sig som skadar, utan hur de vuxna runt planen reagerar på det. Därför handlar diskussionen allt oftare om ledarnas och föräldrarnas beteende, och inte bara om reglerna.",
+        ],
         glossary: [
           { term: "placering", meaning: "vilken plats man kommer på, t.ex. etta eller tvåa" },
           { term: "begäran", meaning: "när man ber om något" },
         ],
       },
       practice: [
+        // Rubrikerna är styckenas huvudtankar: stommen i en sammanfattning
+        {
+          kind: "match",
+          category: "sammanfatta",
+          prompt: "Vilken rubrik passar det gula stycket?",
+          say: "Varje stycke har en huvudtanke. Jag markerar ett stycke i taget. Välj rubriken som passar.",
+          headings: ["Regler utan vinnare", "Skälen bakom reglerna", "De som tycker annorlunda", "En fråga utan svar"],
+          done: "Nu har varje stycke en rubrik. Rubrikerna är textens huvudtankar, och det är dem du bygger en sammanfattning av.",
+        },
         {
           kind: "choice",
           category: "sammanfatta",
@@ -188,6 +233,11 @@ export const DEL3: PartDefinition = {
         level3: [
           "I några andra länder finns redan regler som begränsar försäljningen till unga. De som vill ha en svensk lag menar att butikernas frivilliga åtaganden inte räcker, eftersom drycken fortfarande går att köpa på nätet och på bensinstationer.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Koffein finns också i kaffe, te och läsk, men i en energidryck kommer det ofta i stor mängd på kort tid. En burk på en halv liter kan innehålla ungefär lika mycket koffein som två koppar kaffe. För en vuxen är det sällan ett problem, men ett barn väger mindre och blir därför känsligare för samma mängd.",
+          "Tillverkarna påpekar att burkarna är märkta med en varning om att drycken inte rekommenderas för barn. Kritiker svarar att en liten text på burken inte väger upp reklam som riktar sig till unga. Än så länge bygger åldersgränsen i butikerna på frivillighet, och frågan om en lag återkommer regelbundet i debatten.",
+        ],
       },
       recall: [
         summaryTask(
@@ -201,6 +251,14 @@ export const DEL3: PartDefinition = {
       practiceText: {
         title: "Loot boxes – spel eller hasard?",
         source: "Informerande artikel",
+        predict: {
+          options: [
+            "Hur man öppnar loot boxes snabbast",
+            "En fråga där folk tycker olika om loot boxes",
+            "Vilket spel som har de bästa lådorna",
+          ],
+          right: 1,
+        },
         paragraphs: [
           "I många datorspel kan man köpa så kallade loot boxes, virtuella lådor med slumpmässigt innehåll. Man vet inte vad man får förrän man har betalat.",
           "Kritiker menar att loot boxes fungerar som hasardspel och att de kan lära unga att spela om pengar. Några länder har därför förbjudit eller begränsat dem.",
@@ -213,12 +271,26 @@ export const DEL3: PartDefinition = {
         level3: [
           "Frågan kompliceras av att lådorna ser olika ut i olika spel. I vissa kan innehållet säljas vidare för riktiga pengar, i andra stannar det inne i spelet. Därför är det svårt att dra en gemensam gräns för vad som ska räknas som hasard.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "En del spelföretag har börjat redovisa hur stor chansen är att få de mest eftertraktade föremålen. Ofta handlar det om någon enstaka procent eller mindre. Tanken är att spelaren ska kunna fatta ett välgrundat beslut, men kritiker menar att siffrorna sällan hindrar den som redan har bestämt sig för att försöka en gång till.",
+          "Föräldrar berättar att köpen är svåra att överblicka, eftersom de ofta görs med spelets egen valuta och inte i kronor. Ett barn kan därför spendera flera hundra kronor utan att riktigt märka det. Flera konsumentorganisationer i Europa kräver därför tydligare prisinformation och spärrar som är påslagna från början.",
+        ],
         glossary: [
           { term: "hasardspel", meaning: "spel om pengar där slumpen avgör, t.ex. på kasino" },
           { term: "slumpmässig", meaning: "det bestäms av slumpen" },
         ],
       },
       practice: [
+        // Rubrikerna är styckenas huvudtankar: stommen i en sammanfattning
+        {
+          kind: "match",
+          category: "sammanfatta",
+          prompt: "Vilken rubrik passar det gula stycket?",
+          say: "Varje stycke har en huvudtanke. Jag markerar ett stycke i taget. Välj rubriken som passar.",
+          headings: ["Vad en loot box är", "Kritiken mot lådorna", "Spelföretagens svar", "Nya regler i Sverige?"],
+          done: "Nu har varje stycke en rubrik. Rubrikerna är textens huvudtankar, och det är dem du bygger en sammanfattning av.",
+        },
         {
           kind: "choice",
           category: "sammanfatta",
@@ -270,6 +342,11 @@ export const DEL3: PartDefinition = {
         level3: [
           "Vissa forskare menar att skolan borde ta tillvara elevernas fritidsengelska, till exempel genom att låta dem jämföra spelspråk med formellt språk. Andra påpekar att alla elever inte spelar och att undervisningen då riskerar att gynna dem som redan har ett försprång.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Forskarna skiljer mellan att förstå ett språk och att själv använda det. Den som mest lyssnar och läser i spelen blir bra på att förstå, medan den som pratar och skriver med andra också övar på att uttrycka sig. Skillnaden syns i skolan, där vissa elever förstår nästan allt men har svårt att formulera sig i skrift.",
+          "Det finns också en skillnad mellan olika sorters spel. Spel med mycket berättelse och dialog ger fler och mer varierade ord än spel där samma korta kommandon upprepas. Lärare berättar att de ofta märker vilka elever som spelar, men att spelandet sällan räcker hela vägen utan att eleverna också läser längre texter.",
+        ],
       },
       recall: [
         summaryTask(
@@ -283,6 +360,10 @@ export const DEL3: PartDefinition = {
       practiceText: {
         title: "Stadsträdens hemliga jobb",
         source: "Informerande artikel",
+        expressions: [
+          { phrase: "hemliga jobb", meaning: "nytta som man inte tänker på" },
+          { phrase: "har det tufft", meaning: "har det svårt" },
+        ],
         paragraphs: [
           "Träd i städer gör mer än att se fina ut. De ger skugga och kan sänka temperaturen på en gata med flera grader en varm sommardag.",
           "Träden tar också upp regnvatten, vilket minskar risken för översvämningar när det regnar kraftigt. Dessutom visar studier att människor som har grönska nära hemmet ofta mår bättre.",
@@ -295,12 +376,26 @@ export const DEL3: PartDefinition = {
         level3: [
           "Det räcker dock inte att plantera nytt. Ett ungt träd ger bara en bråkdel av den nytta som ett gammalt träd med stor krona ger, och det tar årtionden innan det har vuxit ikapp. Att bevara de träd som redan finns är därför minst lika viktigt.",
         ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "Vilka träd som planteras spelar också roll. Förr planterades ofta samma art längs en hel gata, vilket ser enhetligt ut men gör träden sårbara. När almsjukan spreds i Sverige dog almar i stora mängder, och gator som bara hade almar stod plötsligt tomma. I dag blandar många kommuner därför flera arter.",
+          "Träd kostar också pengar. Ett nyplanterat gatuträd behöver vattnas och ses efter i flera år, och löv och grenar ska tas om hand. En del fastighetsägare vill hellre ha parkeringsplatser än träd utanför huset. Kommunerna måste därför väga nyttan på lång sikt mot kostnaden och utrymmet i dag.",
+        ],
         glossary: [
           { term: "översvämning", meaning: "när vatten svämmar över och täcker marken" },
           { term: "grönska", meaning: "träd, gräs och växter" },
         ],
       },
       practice: [
+        // Rubrikerna är styckenas huvudtankar: stommen i en sammanfattning
+        {
+          kind: "match",
+          category: "sammanfatta",
+          prompt: "Vilken rubrik passar det gula stycket?",
+          say: "Varje stycke har en huvudtanke. Jag markerar ett stycke i taget. Välj rubriken som passar.",
+          headings: ["Träden svalkar staden", "Vatten och välmående", "Ett tufft liv för träden", "Kommunernas plan"],
+          done: "Nu har varje stycke en rubrik. Rubrikerna är textens huvudtankar, och det är dem du bygger en sammanfattning av.",
+        },
         {
           kind: "choice",
           category: "sammanfatta",
@@ -359,6 +454,11 @@ export const DEL3: PartDefinition = {
         ],
         level3: [
           "Problemet är svårt att lösa eftersom det är globalt: plasten följer inga landsgränser, och länder med bristfällig avfallshantering saknar ofta resurser att bygga upp fungerande system. Därför efterlyser många forskare ett bindande internationellt avtal.",
+        ],
+        // Nivå 4: steget mot provtextens längd
+        level4: [
+          "En del av plasten syns inte alls. När vi tvättar kläder av syntetmaterial lossnar små fibrer som följer med vattnet ut, och när bilar kör slits däcken och lämnar partiklar på vägen som regnet sköljer bort. Reningsverken fångar mycket, men inte allt.",
+          "Det finns försök att städa haven med stora flytande uppsamlare, men forskare är oeniga om hur mycket de hjälper. Många menar att det är viktigare att stoppa plasten innan den når vattnet, eftersom det som redan har sjunkit eller brutits ner i små bitar är nästan omöjligt att få upp igen.",
         ],
       },
       recall: [

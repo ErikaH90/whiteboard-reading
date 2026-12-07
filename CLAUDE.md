@@ -450,7 +450,7 @@ Innehållstesterna kontrollerar bland annat: exakt ett rätt svar per flervalsfr
 - Fyra moment som vart och ett följer modellering (AI tänker högt med markeringar och ett bra exempel) → träna själv (ledtråd och en chans att förbättra svaret) → återkalla utan stöd (ny text och strategin ur minnet).
 - Tre intressen (sport, gaming, natur) och tre textnivåer, där högre nivåer lägger till stycken till grundtexten.
 - Nivåregel: två rätt i rad utan stöd höjer nivån, ett fel sänker den.
-- Högläsningssteg och en slutdiagnos med fem frågor som rättas efter inlämning och visas som en läsprofil.
+- En slutdiagnos med fem frågor som rättas efter inlämning och visas som en läsprofil.
 
 ### Skillnader mot specifikationen (att bygga vidare på)
 
@@ -471,7 +471,7 @@ Innehållstesterna kontrollerar bland annat: exakt ett rätt svar per flervalsfr
 | Repetition med mellanrum | Saknas |
 | Lärarvy | Saknas (fas 5) |
 
-Högläsningssteget är fortfarande en attrapp: rapporten om läsflytet är hårdkodad.
+Högläsningssteget är borttaget (det var en attrapp med hårdkodad rapport). Läsflyt mäts inte.
 
 ---
 
