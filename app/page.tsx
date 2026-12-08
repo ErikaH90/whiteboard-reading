@@ -3262,7 +3262,7 @@ export default function CompleteWhiteboardSystem() {
             disabled={!interest || task.kind === "map" || task.kind === "result"}
             aria-label="Visa läskartan"
             title="Visa läskartan"
-            className="rounded-full transition hover:ring-2 hover:ring-[#CDD9FB] focus-visible:ring-2 focus-visible:ring-[#3B62E3] disabled:pointer-events-none"
+            className="cursor-pointer rounded-full bg-white p-0.5 ring-1 ring-[#CDD3E0] transition hover:bg-[#F5F7FE] hover:ring-2 hover:ring-[#3B62E3] focus-visible:ring-2 focus-visible:ring-[#3B62E3] disabled:cursor-default disabled:ring-0 disabled:pointer-events-none"
           >
             <ReadingMapChart map={readingMap} mini />
           </button>
