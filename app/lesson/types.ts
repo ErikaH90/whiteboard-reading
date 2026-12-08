@@ -135,6 +135,11 @@ export type PickSpec = {
   mode?: "core";
   /** Det som står i rutan och det Edda säger när allt är hittat. */
   done?: { board: string; say: string };
+  /**
+   * Eleven drar slutsatsen själv: när ledtrådarna är hittade väljer hen vilken
+   * slutsats de leder till. Exakt en stämmer.
+   */
+  conclude?: { text: string; right: boolean }[];
 };
 
 /**
@@ -165,6 +170,27 @@ export type SortTask = {
   wrong: string;
   /** Det som står och sägs när allt är sorterat. */
   done: { board: string; say: string };
+};
+
+/**
+ * Stopp mitt i texten: eleven har bara läst början, gissar vad som kommer
+ * sedan och klickar på meningen som fick hen att tro det. En gissning kan
+ * inte vara fel, så den bedöms inte.
+ */
+export type PredictTask = {
+  kind: "predict";
+  category: QuestionCategory;
+  prompt: string;
+  /** Så många stycken av grundtexten som visas innan texten stannar. */
+  show: number;
+  /** Det Edda säger när texten stannar. */
+  say: string;
+  options: string[];
+  /** Det alternativ som stämmer med fortsättningen. */
+  right: number;
+  /** Raden som står när eleven har läst hela texten: gissningen stämde, eller inte. */
+  hit: string;
+  miss: string;
 };
 
 export type FreeTask = {
@@ -244,6 +270,7 @@ export type Task =
   | MatchTask
   | ClickTask
   | SortTask
+  | PredictTask
   | FreeTask
   | ThinkAloudTask
   | InterestTask
@@ -262,6 +289,8 @@ export type ThemeContent = {
    */
   thread: { practice: string; recall: string };
   practiceText: ReadingText;
+  /** Stopp mitt i texten: eleven läser början och gissar vad som kommer sedan. */
+  pause?: PredictTask;
   practice: PracticeTask[];
   /**
    * Ur minnet: en fråga av en sort från en tidigare del, som kommer utan
@@ -319,6 +348,8 @@ export type LessonStep = {
   compareWith?: ReadingText;
   /** Extra träning som eleven själv har valt från läskartan. */
   extra?: boolean;
+  /** Eleven får välja om hen tar den här uppgiften eller nästa först. Båda görs. */
+  offer?: boolean;
   /** Eddas genomgång en gång till, på elevens begäran. Texterna läses inte om. */
   replay?: boolean;
   task: Task;

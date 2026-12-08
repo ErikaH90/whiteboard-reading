@@ -195,6 +195,22 @@ export const DEL2: PartDefinition = {
         ],
         glossary: [{ term: "samling", meaning: "när laget träffas och pratar innan träningen" }],
       },
+      // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
+      pause: {
+        show: 2,
+        kind: "predict",
+        category: "mellan_raderna",
+        prompt: "Vad tror du händer sedan?",
+        say: "Stopp! Här pausar vi mitt i texten. Vad tror du händer sedan?",
+        options: [
+          "Elin slutar med hockeyn för gott.",
+          "Någon märker hur Elin har det och gör något åt det.",
+          "Elin byter till ett lag i en annan stad.",
+        ],
+        right: 1,
+        hit: "Din gissning stämde. Du läste ledtrådarna rätt.",
+        miss: "Texten tog en annan väg än du trodde. Det händer vana läsare också.",
+      },
       practice: [
         {
           kind: "choice",
@@ -265,17 +281,22 @@ export const DEL2: PartDefinition = {
                 { label: "Efter", highlight: "Ett halvår senare var Elin lagkapten." },
               ],
             },
-          // Ledtrådspussel: Edda säger slutsatsen, eleven hittar ledtrådarna
+          // Ledtrådspussel: eleven hittar ledtrådarna och drar sedan slutsatsen själv
           pick: {
-            prompt: "Johan fick Elin att bli en del av laget. Klicka på tre ledtrådar som visar det.",
+            prompt: "Vad betydde Johan för Elin? Klicka på tre ledtrådar.",
             need: 3,
+            conclude: [
+              { text: "Johan gjorde Elin till en bättre målvakt.", right: false },
+              { text: "Johan fick Elin att bli en del av laget.", right: true },
+              { text: "Johan fick Elin att sluta med hockeyn.", right: false },
+            ],
             items: [
               { phrase: "pratade ingen med henne", kind: "Före" },
               { phrase: "märkte att något var fel", kind: "Johan märker" },
               { phrase: "byta omklädningsrum i par", kind: "Johan ändrar" },
               { phrase: "Ett halvår senare var Elin lagkapten", kind: "Efter" },
             ],
-            miss: "Den meningen visar inte det. Leta efter hur det var före, vad Johan gjorde och hur det gick.",
+            miss: "Den meningen säger inget om det. Leta efter hur det var före, vad Johan gjorde och hur det gick.",
             done: {
               board: "Tre ledtrådar blev en slutsats.",
               say: "Ingen av meningarna säger slutsatsen rakt ut. Men tillsammans visar de den. Så läser man mellan raderna.",
@@ -368,6 +389,22 @@ export const DEL2: PartDefinition = {
         ],
         glossary: [{ term: "kvala", meaning: "ta sig vidare till en större tävling" }],
       },
+      // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
+      pause: {
+        show: 2,
+        kind: "predict",
+        category: "mellan_raderna",
+        prompt: "Vad tror du att texten berättar sedan?",
+        say: "Stopp! Här pausar vi mitt i texten. Vad tror du att texten berättar sedan?",
+        options: [
+          "Något som visar att vänskapen är på riktigt.",
+          "Att laget börjar bråka och delas upp.",
+          "Att spelarna tröttnar och slutar spela.",
+        ],
+        right: 0,
+        hit: "Din gissning stämde. Du läste ledtrådarna rätt.",
+        miss: "Texten tog en annan väg än du trodde. Det händer vana läsare också.",
+      },
       practice: [
         {
           kind: "choice",
@@ -441,10 +478,15 @@ export const DEL2: PartDefinition = {
                 { label: "De delar segern", highlight: "skickade de honom en video från segern" },
               ],
             },
-          // Ledtrådspussel: Edda säger slutsatsen, eleven hittar ledtrådarna
+          // Ledtrådspussel: eleven hittar ledtrådarna och drar sedan slutsatsen själv
           pick: {
-            prompt: "Vännerna i laget bryr sig om varandra på riktigt. Klicka på två ledtrådar som visar det.",
+            prompt: "Hur är spelarna mot varandra? Klicka på två ledtrådar.",
             need: 2,
+            conclude: [
+              { text: "De bryr sig om varandra på riktigt.", right: true },
+              { text: "De tävlar mest mot varandra.", right: false },
+              { text: "De känner knappt varandra.", right: false },
+            ],
             items: [
               { phrase: "loggar fem tonåringar in på samma server", kind: "De ses varje vecka" },
               { phrase: "skrattar Noah", kind: "De skämtar ihop" },
@@ -539,6 +581,22 @@ export const DEL2: PartDefinition = {
           { term: "skymning", meaning: "när det håller på att bli mörkt" },
         ],
       },
+      // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
+      pause: {
+        show: 1,
+        kind: "predict",
+        category: "mellan_raderna",
+        prompt: "Vad tror du att texten berättar sedan?",
+        say: "Stopp! Här pausar vi mitt i texten. Vad tror du att texten berättar sedan?",
+        options: [
+          "Hur man jagar varg.",
+          "Vilka andra djur som har försvunnit.",
+          "Hur människor reagerar på att vargen är tillbaka.",
+        ],
+        right: 2,
+        hit: "Din gissning stämde. Du läste ledtrådarna rätt.",
+        miss: "Texten tog en annan väg än du trodde. Det händer vana läsare också.",
+      },
       practice: [
         {
           kind: "choice",
@@ -612,10 +670,15 @@ export const DEL2: PartDefinition = {
                 { label: "Turisterna: en upplevelse", highlight: "åker turister långt" },
               ],
             },
-          // Ledtrådspussel: Edda säger slutsatsen, eleven hittar en ledtråd från varje sida
+          // Ledtrådspussel: eleven hittar en ledtråd från varje sida och drar sedan slutsatsen själv
           pick: {
-            prompt: "Vargen väcker helt olika känslor hos olika människor. Klicka på en ledtråd från varje sida.",
+            prompt: "Hur ser människor på vargen? Klicka på en ledtråd från två olika håll.",
             need: 2,
+            conclude: [
+              { text: "Alla är rädda för vargen.", right: false },
+              { text: "Alla tycker att vargen är spännande.", right: false },
+              { text: "Vargen väcker helt olika känslor hos olika människor.", right: true },
+            ],
             items: [
               { phrase: "nytt elstängsel", kind: "Karin: ett hot" },
               { phrase: "tre döda lamm", kind: "Karin: ett hot" },

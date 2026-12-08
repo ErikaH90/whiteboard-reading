@@ -4,6 +4,9 @@ import {
   minReadSeconds,
   moodOf,
   type EffortEvent,
+  HELPED,
+  bestHelp,
+  helpReply,
 } from "../../app/lesson/effort";
 
 describe("isRealAttempt (hjälp kostar ett riktigt försök)", () => {
@@ -73,5 +76,19 @@ describe("minReadSeconds (skydd mot att klicka förbi texten)", () => {
     expect(minReadSeconds(50)).toBeLessThan(minReadSeconds(300));
     expect(minReadSeconds(850)).toBeLessThanOrEqual(60);
     expect(minReadSeconds(10)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("vad hjälpte när det tog stopp", () => {
+  it("påminner om det eleven oftast har sagt hjälper", () => {
+    expect(bestHelp({})).toBeNull();
+    expect(bestHelp({ reread: 1, word: 3 })).toBe("leta efter ett viktigt ord");
+  });
+
+  it("påminner aldrig om Eddas ledtråd, för den finns inte på provet", () => {
+    expect(bestHelp({ edda: 5 })).toBeNull();
+    expect(bestHelp({ edda: 5, card: 1 })).toBe("titta på strategikortet");
+    expect(helpReply("edda")).toMatch(/provet/);
+    expect(HELPED.filter((h) => h.again === null).map((h) => h.id)).toEqual(["edda"]);
   });
 });

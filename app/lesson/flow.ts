@@ -11,6 +11,7 @@ import type {
   Phase,
   QuestionCategory,
   ReadingText,
+  Task,
   ThinkAloudTask,
 } from "./types";
 
@@ -64,6 +65,22 @@ export function paragraphsFor(text: ReadingText, level: Level): string[] {
 
 export function plainText(text: ReadingText, level: Level): string {
   return [text.title, ...paragraphsFor(text, level)].join("\n\n");
+}
+
+/**
+ * Det som läses upp i ett steg. Vid ett stopp mitt i texten läses bara början,
+ * och i steget efter stoppet läses resten.
+ */
+export function readPart(step: LessonStep, level: Level, previous?: LessonStep): string {
+  if (!step.text) return "";
+  const all = paragraphsFor(step.text, level);
+  if (step.task.kind === "predict") {
+    return [step.text.title, ...all.slice(0, step.task.show)].join("\n\n");
+  }
+  if (previous?.task.kind === "predict" && previous.textKey === step.textKey) {
+    return all.slice(previous.task.show).join("\n\n");
+  }
+  return plainText(step.text, level);
 }
 
 // ----------------------------------------------------------------------------
@@ -422,6 +439,44 @@ export function supportFor(level: Level): {
 //         → slutdiagnos → resultat
 // ----------------------------------------------------------------------------
 
+/**
+ * Elevens val: vid den här uppgiften i träningen (räknat från noll) väljer
+ * eleven om hen tar den eller nästa först. Båda görs, så valet gäller hur
+ * eleven tränar, aldrig om.
+ */
+export const OFFER_AT: Record<number, number> = { 1: 1, 2: 2, 3: 2, 4: 0 };
+
+/** Kort namn på en uppgift, så att eleven kan välja mellan två. */
+export function taskName(task: Task): string {
+  switch (task.kind) {
+    case "choice":
+      return task.click ? "Klicka fram svaret" : "Välj rätt svar";
+    case "click":
+      return "Edda har fel";
+    case "sort":
+      return "Sortera meningar";
+    case "match":
+      return "Rubrik till stycke";
+    case "predict":
+      return "Gissa fortsättningen";
+    case "free":
+      if (task.pick) return task.pick.mode === "core" ? "Hitta kärnan" : task.pick.kinds ? "Visa dragen" : "Ledtrådspussel";
+      return task.build ? "Bygg ett resonemang" : "Skriv ett svar";
+    default:
+      return "";
+  }
+}
+
+/** Byter plats på en uppgift och den som kommer efter, när eleven har valt den andra först. */
+export function swapWithNext(steps: LessonStep[], ids: string[]): LessonStep[] {
+  const list = [...steps];
+  for (const id of ids) {
+    const at = list.findIndex((s) => s.id === id);
+    if (at >= 0 && at + 1 < list.length) [list[at], list[at + 1]] = [list[at + 1], list[at]];
+  }
+  return list;
+}
+
 /** Frågan ur minnet kommer efter den andra uppgiften i träningen. */
 export const FLASHBACK_AFTER = 1;
 
@@ -528,6 +583,21 @@ export function buildSteps(interest: Interest): LessonStep[] {
       },
     );
 
+    // Stopp mitt i texten: eleven läser bara början och gissar vad som kommer sedan
+    if (theme.pause) {
+      steps.push({
+        id: `${practiceKey}_stopp`,
+        bridge: theme.thread.practice,
+        part: p,
+        partTitle,
+        phase: "traning",
+        text: theme.practiceText,
+        textKey: practiceKey,
+        leveled: true,
+        task: theme.pause,
+      });
+    }
+
     // Klick- och sorteringsuppgifterna har egna id:n, så att frågornas nummer ligger fast
     const ownId = { match: "rubriker", click: "edda", sort: "sortera" } as const;
     let numbered = 0;
@@ -544,6 +614,7 @@ export function buildSteps(interest: Interest): LessonStep[] {
         text: theme.practiceText,
         textKey: practiceKey,
         leveled: true,
+        offer: at === OFFER_AT[p] && at + 1 < theme.practice.length ? true : undefined,
         task,
       });
       // Uppgiftsväxling: mitt i träningen kommer en fråga från en tidigare del, utan förvarning

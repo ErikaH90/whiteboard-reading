@@ -3,6 +3,9 @@ import { criteriaFor } from "../../app/lesson/criteria";
 import {
   INTERESTS,
   PARTS,
+  swapWithNext,
+  taskName,
+  readPart,
   buildSteps,
   paragraphsFor,
   predictionNote,
@@ -167,6 +170,8 @@ describe("träning: hjälpen kommer utan att eleven ber om den", () => {
       if (t.kind === "match") return;
       // Klick- och sorteringsuppgifterna svarar direkt när eleven klickar fel
       if (t.kind === "click" || t.kind === "sort") return;
+      // En gissning om fortsättningen kan inte vara fel och behöver ingen ledtråd
+      if (t.kind === "predict") return;
       if (t.kind !== "choice" && t.kind !== "free") throw new Error("fel uppgiftstyp");
       expect(t.hint?.text.trim().length).toBeGreaterThan(0);
       if (t.kind === "free") {
@@ -508,5 +513,82 @@ describe("ur minnet: uppgiftsväxling utan förvarning", () => {
     expect(allSteps[at + 1].phase).toBe("traning");
     expect(allSteps[at - 1].textKey).toBe(s.textKey);
     expect(allSteps[at + 1].textKey).toBe(s.textKey);
+  });
+});
+
+describe("stopp mitt i texten", () => {
+  const pauses = allSteps.filter((s) => s.task.kind === "predict");
+
+  it("finns i del 2 för varje intresse, först på träningstexten", () => {
+    expect(pauses).toHaveLength(INTERESTS.length);
+    for (const s of pauses) {
+      expect(s.part).toBe(2);
+      expect(s.phase).toBe("traning");
+      expect(allSteps.find((x) => x.textKey === s.textKey)!.id).toBe(s.id);
+    }
+  });
+
+  it.each(pauses.map((s) => [label(s), s] as const))("%s: visar bara början och har tre gissningar", (_, s) => {
+    if (s.task.kind !== "predict") return;
+    expect(s.task.show).toBeGreaterThanOrEqual(1);
+    expect(s.task.show).toBeLessThan(s.text!.paragraphs.length);
+    expect(s.task.options).toHaveLength(3);
+    expect(s.task.right).toBeGreaterThanOrEqual(0);
+    expect(s.task.right).toBeLessThan(3);
+    // Det som läses upp vid stoppet slutar där texten stannar, och resten läses i nästa steg
+    const next = allSteps[allSteps.indexOf(s) + 1];
+    const first = readPart(s, 1);
+    const rest = readPart(next, 1, s);
+    expect(first).toContain(s.text!.paragraphs[s.task.show - 1]);
+    expect(first).not.toContain(s.text!.paragraphs[s.task.show]);
+    expect(rest).toContain(s.text!.paragraphs[s.task.show]);
+    expect(rest).not.toContain(s.text!.paragraphs[0]);
+  });
+});
+
+describe("autonomi: eleven drar slutsatsen och väljer själv", () => {
+  const practice = allSteps.filter((s) => s.phase === "traning");
+
+  it("låter eleven dra slutsatsen själv i ledtrådspusslet", () => {
+    const puzzles = practice.filter((s) => s.task.kind === "free" && s.task.pick && s.part === 2);
+    expect(puzzles).toHaveLength(INTERESTS.length);
+    for (const s of puzzles) {
+      if (s.task.kind !== "free" || !s.task.pick) continue;
+      const conclude = s.task.pick.conclude!;
+      expect(conclude).toHaveLength(3);
+      const right = conclude.filter((c) => c.right);
+      expect(right).toHaveLength(1);
+      // Edda säger inte slutsatsen i förväg
+      expect(s.task.pick.prompt).not.toContain(right[0].text.replace(/\.$/, ""));
+      expect(s.task.pick.prompt).toMatch(/\?/);
+    }
+  });
+
+  it("ger eleven ett val av ordning i varje del, och båda uppgifterna görs", () => {
+    for (const { id: interest } of INTERESTS) {
+      const steps = buildSteps(interest);
+      for (const part of [1, 2, 3, 4]) {
+        const offers = steps.filter((s) => s.part === part && s.offer);
+        expect(offers, `del ${part} ${interest}`).toHaveLength(1);
+        const at = steps.indexOf(offers[0]);
+        const next = steps[at + 1];
+        expect(offers[0].phase).toBe("traning");
+        expect(next.phase).toBe("traning");
+        expect(next.textKey).toBe(offers[0].textKey);
+        expect(taskName(next.task)).not.toBe(taskName(offers[0].task));
+        // Bytet ändrar bara ordningen
+        const swapped = swapWithNext(steps, [offers[0].id]);
+        expect(swapped[at].id).toBe(next.id);
+        expect(swapped[at + 1].id).toBe(offers[0].id);
+        expect(swapped).toHaveLength(steps.length);
+      }
+    }
+  });
+
+  it("har ett kort namn på varje träningsuppgift", () => {
+    for (const s of practice) {
+      expect(taskName(s.task).length, s.id).toBeGreaterThan(3);
+      expect(taskName(s.task).split(" ").length, s.id).toBeLessThanOrEqual(3);
+    }
   });
 });

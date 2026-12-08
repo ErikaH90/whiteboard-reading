@@ -41,3 +41,11 @@ describe("sparad lärprofil", () => {
     expect(hasProgress(saved)).toBe(false);
   });
 });
+
+describe("sparar vad eleven säger hjälper", () => {
+  it("läser bara kända strategier med rimliga tal", () => {
+    const saved = parseProfile(JSON.stringify({ helped: { reread: 2, okänd: 4, word: -1, card: "x" } }));
+    expect(saved.helped).toEqual({ reread: 2 });
+    expect(parseProfile("{}").helped).toEqual({});
+  });
+});

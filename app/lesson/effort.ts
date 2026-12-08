@@ -93,3 +93,36 @@ export const COACH_LINE =
 
 /** Högst så här många egna frågor till Edda per uppgift. */
 export const MAX_QUESTIONS = 3;
+
+// ----------------------------------------------------------------------------
+// Strategimedvetenhet: när eleven har kört fast och sedan klarat uppgiften får
+// hen säga vad som hjälpte. Edda påminner om det nästa gång det tar stopp.
+// ----------------------------------------------------------------------------
+
+export const HELPED = [
+  { id: "reread", label: "Läste om stycket", again: "läsa om stycket" },
+  { id: "word", label: "Letade efter ett viktigt ord", again: "leta efter ett viktigt ord" },
+  { id: "card", label: "Tittade på strategikortet", again: "titta på strategikortet" },
+  // Eddas ledtråd finns inte på provet, så den påminner hon aldrig om
+  { id: "edda", label: "Fick en ledtråd av Edda", again: null },
+] as const;
+
+export type HelpId = (typeof HELPED)[number]["id"];
+export type Helped = Partial<Record<HelpId, number>>;
+
+/** Det eleven oftast säger har hjälpt, bland sådant som går att göra själv. */
+export function bestHelp(helped: Helped): string | null {
+  let best: { again: string; count: number } | null = null;
+  for (const h of HELPED) {
+    const count = helped[h.id] ?? 0;
+    if (h.again && count > 0 && (!best || count > best.count)) best = { again: h.again, count };
+  }
+  return best?.again ?? null;
+}
+
+/** Det Edda svarar när eleven har sagt vad som hjälpte. */
+export function helpReply(id: HelpId): string {
+  return id === "edda"
+    ? "På provet finns inte jag. Prova att läsa om stycket först nästa gång."
+    : "Bra. Det kan du göra på provet också.";
+}

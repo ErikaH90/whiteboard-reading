@@ -1,5 +1,6 @@
 import { START_PROFILE, type LearnerProfile, type Outcome } from "./flow";
 import { EMPTY_MAP, MAP_CATEGORIES, type MapLevel, type ReadingMap } from "./progress";
+import { HELPED, type Helped } from "./effort";
 import type { Interest, Level, QuestionCategory } from "./types";
 
 // ============================================================================
@@ -19,6 +20,8 @@ export type SavedProfile = {
   lastOutcomes: Partial<Record<QuestionCategory, Outcome>>;
   /** Antal ord i den längsta text eleven har klarat en uppgift på. */
   longestText: number;
+  /** Vad eleven själv har sagt hjälper när det tar stopp, och hur många gånger. */
+  helped: Helped;
 };
 
 export const EMPTY_PROFILE: SavedProfile = {
@@ -27,6 +30,7 @@ export const EMPTY_PROFILE: SavedProfile = {
   map: EMPTY_MAP,
   lastOutcomes: {},
   longestText: 0,
+  helped: {},
 };
 
 const INTERESTS: Interest[] = ["sport", "gaming", "natur"];
@@ -64,12 +68,19 @@ export function parseProfile(raw: string | null | undefined): SavedProfile {
     const last = lastIn[c];
     if (OUTCOMES.includes(last as Outcome)) lastOutcomes[c] = last as Outcome;
   }
+  const helpedIn = (data.helped ?? {}) as Record<string, unknown>;
+  const helped: Helped = {};
+  for (const h of HELPED) {
+    const count = int(helpedIn[h.id], 1, 999, 0);
+    if (count > 0) helped[h.id] = count;
+  }
   return {
     interest: INTERESTS.includes(data.interest as Interest) ? (data.interest as Interest) : null,
     levels,
     map,
     lastOutcomes,
     longestText: int(data.longestText, 0, 100_000, 0),
+    helped,
   };
 }
 
