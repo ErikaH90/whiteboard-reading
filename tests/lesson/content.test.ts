@@ -172,6 +172,8 @@ describe("träning: hjälpen kommer utan att eleven ber om den", () => {
       if (t.kind === "click" || t.kind === "sort") return;
       // En gissning om fortsättningen kan inte vara fel och behöver ingen ledtråd
       if (t.kind === "predict") return;
+      // Här väljer eleven lässätt och svarar inte på frågan
+      if (t.kind === "which") return;
       if (t.kind !== "choice" && t.kind !== "free") throw new Error("fel uppgiftstyp");
       expect(t.hint?.text.trim().length).toBeGreaterThan(0);
       if (t.kind === "free") {
@@ -407,13 +409,13 @@ describe("träningen prövar samma förmåga på flera sätt", () => {
 
   it("låter skrivuppgifternas id ligga fast när nya övningar läggs till", () => {
     for (const s of practice) {
-      if (s.task.kind === "click") expect(s.id).toMatch(/_edda$/);
+      if (s.task.kind === "click") expect(s.id).toMatch(/_(edda|kombo)$/);
       if (s.task.kind === "sort") expect(s.id).toMatch(/_sortera$/);
     }
     expect(new Set(practice.map((s) => s.id)).size).toBe(practice.length);
   });
 
-  const clicks = practice.filter((s) => s.task.kind === "click");
+  const clicks = practice.filter((s) => s.task.kind === "click" && s.id.endsWith("_edda"));
   it("har Edda har fel i del 2, 3 och 4", () => {
     for (const part of [2, 3, 4]) {
       expect(clicks.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
@@ -486,11 +488,22 @@ describe("träningen prövar samma förmåga på flera sätt", () => {
 });
 
 describe("ur minnet: uppgiftsväxling utan förvarning", () => {
-  const flashbacks = allSteps.filter((s) => s.id.endsWith("_minne"));
+  const flashbacks = allSteps.filter((s) => /_minne2?$/.test(s.id));
 
-  it("kommer i del 2, 3 och 4 för varje intresse", () => {
-    for (const part of [2, 3, 4]) {
-      expect(flashbacks.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
+  it("kommer en gång i del 2 och två gånger i del 3 och 4, för varje intresse", () => {
+    expect(flashbacks.filter((s) => s.part === 2)).toHaveLength(INTERESTS.length);
+    for (const part of [3, 4]) {
+      expect(flashbacks.filter((s) => s.part === part)).toHaveLength(2 * INTERESTS.length);
+    }
+  });
+
+  it("hämtar de två frågorna i samma del från olika tidigare delar", () => {
+    for (const { id: interest } of INTERESTS) {
+      for (const part of [3, 4]) {
+        const both = flashbacks.filter((s) => s.part === part && s.id.includes(`_${interest}_`));
+        const cats = both.map((s) => (s.task.kind === "choice" ? s.task.category : ""));
+        expect(new Set(cats).size, `del ${part} ${interest}`).toBe(2);
+      }
     }
   });
 
@@ -589,6 +602,41 @@ describe("autonomi: eleven drar slutsatsen och väljer själv", () => {
     for (const s of practice) {
       expect(taskName(s.task).length, s.id).toBeGreaterThan(3);
       expect(taskName(s.task).split(" ").length, s.id).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+describe("interleaving: kombinera och skilja på lässätt", () => {
+  const combos = allSteps.filter((s) => s.id.endsWith("_kombo"));
+  const whiches = allSteps.filter((s) => s.task.kind === "which");
+
+  it("har en kombinationsuppgift i del 3 och 4 för varje intresse", () => {
+    for (const part of [3, 4]) expect(combos.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
+  });
+
+  it.each(combos.map((s) => [label(s), s] as const))("%s: först hitta i texten, sedan en slutsats", (_, s) => {
+    if (s.task.kind !== "click") throw new Error("fel uppgiftstyp");
+    const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+    for (const item of s.task.items) {
+      expect(sentences.filter((x) => x.includes(item.phrase)), item.phrase).toHaveLength(1);
+    }
+    expect(s.task.conclude).toHaveLength(3);
+    expect(s.task.conclude!.filter((c) => c.right)).toHaveLength(1);
+    expect(s.task.done.say).toMatch(/på raderna.*mellan raderna/);
+  });
+
+  it("låter eleven avgöra vilken läsare som behövs, sist i träningen i del 2, 3 och 4", () => {
+    for (const part of [2, 3, 4]) expect(whiches.filter((s) => s.part === part)).toHaveLength(INTERESTS.length);
+    for (const s of whiches) {
+      if (s.task.kind !== "which") continue;
+      expect(s.phase).toBe("traning");
+      expect(allSteps[allSteps.indexOf(s) + 1].phase).toBe("aterkallning");
+      // Bara figurer som eleven har tränat med hittills
+      expect(s.task.readers).toHaveLength(s.part === 2 ? 3 : 4);
+      expect(s.task.questions).toHaveLength(3);
+      const readers = s.task.questions.map((q) => q.reader);
+      expect(new Set(readers).size).toBe(3);
+      for (const r of readers) expect(s.task.readers).toContain(r);
     }
   });
 });

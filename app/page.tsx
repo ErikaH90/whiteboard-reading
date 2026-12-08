@@ -50,7 +50,6 @@ import {
 import {
   COACH_LINE,
   LOCATE_PROMPTS,
-  MAX_QUESTIONS,
   HELPED,
   bestHelp,
   helpReply,
@@ -441,6 +440,9 @@ export default function CompleteWhiteboardSystem() {
   const [helped, setHelped] = useState<Helped>({});
   const [helpAskedParts, setHelpAskedParts] = useState<number[]>([]);
   const [helpNote, setHelpNote] = useState<string | null>(null);
+  // Vilken läsare behövs? Frågan som står på tur, och figurerna eleven har provat på den
+  const [whichAt, setWhichAt] = useState(0);
+  const [whichTried, setWhichTried] = useState<string[]>([]);
   // Strategikortet: öppet eller stängt. Stängs när eleven går vidare.
   const [cardOpen, setCardOpen] = useState(false);
   // Sortera: hur många meningar som är lagda, och om eleven har valt fel hög
@@ -479,6 +481,8 @@ export default function CompleteWhiteboardSystem() {
   const [readingMap, setReadingMap] = useState(EMPTY_MAP);
   const [mapTips, setMapTips] = useState<Partial<Record<QuestionCategory, string>>>({});
   const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | null>(null);
+  // Läskartan öppnad från sidhuvudet, ovanpå det eleven håller på med
+  const [mapOpen, setMapOpen] = useState(false);
 
   /** För in ett AI-bedömt svar på läskartan. */
   /** För in svaret på kartan. Ger Eddas besked om förmågan steg, annars null. */
@@ -506,7 +510,7 @@ export default function CompleteWhiteboardSystem() {
   const hintParagraph = hintPhrase ? paragraphs.findIndex((p) => p.includes(hintPhrase)) : -1;
   // Stödet följer elevens nivå i just den här förmågan
   const support = supportFor(
-    task.kind === "free" || task.kind === "choice" ? profile[task.category].level : 1,
+    "category" in task && task.kind !== "think_aloud" ? profile[task.category].level : 1,
   );
   const idle =
     helpAllowed &&
@@ -527,7 +531,7 @@ export default function CompleteWhiteboardSystem() {
     ? 0
     : task.kind === "free" && nudge === 0
       ? 1
-      : nudge < 2 && hintParagraph >= 0
+      : nudge < 2 && hintParagraph >= 0 && support.point !== "none"
         ? 2
         : 0;
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -704,14 +708,20 @@ export default function CompleteWhiteboardSystem() {
   /** Det Edda säger innan uppgiften: uppdraget när figuren är ny, och frågan om den ska sägas. */
   function taskIntro(s: LessonStep, previous: LessonStep | undefined): string {
     // Uppdraget och varför: vad eleven ska klara på nationella provet
-    const newFigure = isNewMission(s, previous) ? figureFor(s) : null;
+    // På de översta nivåerna i stödtrappan avgör eleven lässättet själv
+    const guided =
+      "category" in s.task && s.task.kind !== "think_aloud"
+        ? supportFor(profile[s.task.category].level).figure
+        : true;
+    const newFigure = guided && isNewMission(s, previous) ? figureFor(s) : null;
     const mission = newFigure ? `${newFigure.say} ${newFigure.why}` : "";
     const say =
       s.task.kind === "choice" ||
       s.task.kind === "match" ||
       s.task.kind === "click" ||
       s.task.kind === "sort" ||
-      s.task.kind === "predict"
+      s.task.kind === "predict" ||
+      s.task.kind === "which"
         ? s.task.say
         : s.task.kind === "free" && s.phase === "traning" && s.text
           ? s.task.pick
@@ -743,6 +753,8 @@ export default function CompleteWhiteboardSystem() {
     setPickNote(null);
     setPickMissed(false);
     setCardOpen(false);
+    setWhichAt(0);
+    setWhichTried([]);
     setPredictPick(null);
     setWhyPending(null);
     setStruggled(false);
@@ -866,7 +878,7 @@ export default function CompleteWhiteboardSystem() {
   async function handleAsk(e?: React.FormEvent) {
     e?.preventDefault();
     const question = askText.trim();
-    if (task.kind !== "free" || !question || asking || asked >= MAX_QUESTIONS) return;
+    if (task.kind !== "free" || !question || asking || asked >= support.questions) return;
     setAsking(true);
     let reply = "Jag kunde inte svara just nu. Läs frågan en gång till och prova själv.";
     let index: number | null = null;
@@ -1292,6 +1304,23 @@ export default function CompleteWhiteboardSystem() {
     finishPick(pickFound);
   }
 
+  /** Vilken läsare behövs? Eleven väljer figuren som ska svara på frågan. */
+  function handleWhich(reader: string) {
+    if (task.kind !== "which" || boardStage !== "active_task") return;
+    if (reader !== task.questions[whichAt].reader) {
+      setWhichTried((t) => [...t, reader]);
+      noteEffort("wrong");
+      return;
+    }
+    setWhichTried([]);
+    setWhichAt(whichAt + 1);
+    if (whichAt + 1 < task.questions.length) return;
+    noteEffort("correct");
+    const reply = eddaReply({ tone: "feedback", ok: true, text: task.done.board }, task.done.say);
+    setBoardHistory((prev) => [...promptOnly(prev), reply]);
+    setBoardStage("showing_feedback");
+  }
+
   /** Stopp mitt i texten: eleven gissar vad som kommer sedan. */
   function handlePredict(index: number) {
     if (task.kind !== "predict" || boardStage !== "active_task") return;
@@ -1422,9 +1451,10 @@ export default function CompleteWhiteboardSystem() {
       if (pickFound.some((f) => f.sentence === sentence.trim())) return;
       if (!item) {
         setPickMissed(true);
-        setPickNote(pick.miss);
+        const miss = support.missHint ? pick.miss : "Inte den.";
+        setPickNote(miss);
         if (noteEffort("wrong") === "frustrerad") setOfferEasier(true);
-        if (audioUnlocked) eddaSpeak(pick.miss);
+        if (audioUnlocked) eddaSpeak(miss);
         return;
       }
       setPickNote(null);
@@ -1444,7 +1474,7 @@ export default function CompleteWhiteboardSystem() {
       if (found.length < pick.need) return;
       // Ledtrådarna är hittade. Slutsatsen drar eleven själv, om uppgiften har en.
       if (!pick.conclude) finishPick(found);
-      else if (audioUnlocked) eddaSpeak("Nu har du ledtrådarna. Vilken slutsats leder de till?");
+      else if (audioUnlocked) eddaSpeak("Nu har du hittat det. Vilken slutsats kan du dra?");
       return;
     }
     // Innan eleven skriver pekar hen ut ett ställe i texten att bygga svaret på
@@ -1453,9 +1483,10 @@ export default function CompleteWhiteboardSystem() {
       // Bygg resonemanget: belägget måste stödja sidan eleven har valt
       const side = task.build && buildSide !== null ? task.build.sides[buildSide] : null;
       if (side && !side.evidence.some((phrase) => sentence.includes(phrase))) {
-        setBuildNote(task.build!.miss);
+        const miss = support.missHint ? task.build!.miss : "Inte den.";
+        setBuildNote(miss);
         noteEffort("wrong");
-        if (audioUnlocked) eddaSpeak(task.build!.miss);
+        if (audioUnlocked) eddaSpeak(miss);
         return;
       }
       setBuildNote(null);
@@ -1528,22 +1559,33 @@ export default function CompleteWhiteboardSystem() {
       setTriedOptions([opt.id]);
       if (noteEffort("wrong") === "frustrerad") setOfferEasier(true);
       // När eleven ska klicka fram svaret pekar Edda bara ut stycket, inte själva meningen
+      // Stödtrappan: först pekar Edda ut frasen, sedan bara stycket, till sist ingenting
+      const pointParagraph =
+        support.point !== "none" && (task.click || support.point === "paragraph") && hintParagraph >= 0;
       setMarks(
-        task.click && hintParagraph >= 0
-          ? { phrases: [], good: false, paragraph: hintParagraph }
-          : { phrases: evidence, good: false },
+        support.point === "none"
+          ? NO_MARKS
+          : pointParagraph
+            ? { phrases: [], good: false, paragraph: hintParagraph }
+            : { phrases: evidence, good: false },
       );
+      // Edda påminner om det eleven själv har sagt brukar hjälpa
+      const remind = bestHelp(helped) ? `Förra gången hjälpte det dig att ${bestHelp(helped)}. ` : "";
       const hint = eddaReply(
         {
           tone: "hint",
-          text: task.click
-            ? "Titta i det gula stycket."
-            : evidence.length
-              ? "Titta på det gula i texten."
-              : task.hint.text,
+          text:
+            support.point === "none"
+              ? "Inte riktigt än. Läs om och prova igen."
+              : pointParagraph
+                ? "Titta i det gula stycket."
+                : evidence.length
+                  ? "Titta på det gula i texten."
+                  : task.hint.text,
         },
-        // Edda påminner om det eleven själv har sagt brukar hjälpa
-        `Inte riktigt än. ${bestHelp(helped) ? `Förra gången hjälpte det dig att ${bestHelp(helped)}. ` : ""}${task.hint.text}`,
+        support.point === "none"
+          ? `Inte riktigt än. ${remind}Läs om texten och prova igen.`
+          : `Inte riktigt än. ${remind}${task.hint.text}`,
       );
       setBoardHistory((prev) => [...promptOnly(prev), hint]);
       return;
@@ -1822,14 +1864,15 @@ export default function CompleteWhiteboardSystem() {
       checks,
     };
     // Edda pekar i texten: grönt på det eleven träffade, gult på det som saknas
-    const pointAt: Marks = {
-      phrases: ev?.quote
-        ? [ev.quote]
-        : !passed && helpAllowed && task.hint?.highlight
-          ? [task.hint.highlight]
-          : [],
-      good: passed,
-    };
+    // Stödtrappan styr hur mycket Edda pekar ut när svaret inte räckte
+    const showHint = !ev?.quote && !passed && helpAllowed && !!task.hint?.highlight && support.point !== "none";
+    const pointAt: Marks =
+      showHint && support.point === "paragraph" && hintParagraph >= 0
+        ? { phrases: [], good: false, paragraph: hintParagraph }
+        : {
+            phrases: ev?.quote ? [ev.quote] : showHint && task.hint?.highlight ? [task.hint.highlight] : [],
+            good: passed,
+          };
 
     // Ett svar efter ledtråd och ett nytt försök räknas som svar med stöd
     const gain = countsOnMap(step.phase) ? recordOnMap(task.category, ev, supported) : null;
@@ -2106,7 +2149,8 @@ export default function CompleteWhiteboardSystem() {
   // Mer träning går att välja när kartan visas och delen för förmågan är avklarad
   const canTrainMore =
     !!selectedCategory &&
-    (task.kind === "map" || task.kind === "result") &&
+    // Från sidhuvudet går det att välja mer träning medan eleven tränar, aldrig mitt i ett prov
+    (task.kind === "map" || task.kind === "result" || (mapOpen && step.phase === "traning")) &&
     (partFor(selectedCategory)?.part ?? 99) <= step.part;
   // Jämförelse av två texter: fliken avgör vilken text som visas
   const viewText = compareTab === 1 && step.compareWith ? step.compareWith : step.text;
@@ -2169,7 +2213,7 @@ export default function CompleteWhiteboardSystem() {
     !helpAskedParts.includes(step.part) &&
     boardHistory.some((e) => e.tone === "feedback" && e.ok);
   // Figuren som läser i det här steget, om eleven tränar med stöd
-  const figure = figureFor(step);
+  const figure = support.figure ? figureFor(step) : null;
   const mapPanel = (
     <div className="flex flex-col items-center gap-4">
       <ReadingMapChart
@@ -2215,7 +2259,18 @@ export default function CompleteWhiteboardSystem() {
           </EddaSays>
           {canTrainMore && (
             <div className="mt-3 flex justify-center">
-              <button onClick={() => handleExtraPractice(selectedCategory)} className={PRIMARY}>
+              <button
+                onClick={() => {
+                  // Från sidhuvudet: kartan stängs, och eleven kommer tillbaka till uppgiften efteråt
+                  const fromHeader = mapOpen;
+                  setMapOpen(false);
+                  handleExtraPractice(
+                    selectedCategory,
+                    fromHeader ? "Du valde mer träning. Sedan kommer du tillbaka hit." : undefined,
+                  );
+                }}
+                className={PRIMARY}
+              >
                 Träna mer på det här
               </button>
             </div>
@@ -2574,6 +2629,35 @@ export default function CompleteWhiteboardSystem() {
                   </div>
                 )}
 
+                {/* VILKEN LÄSARE BEHÖVS? Eleven väljer figur, men svarar inte på frågan */}
+                {task.kind === "which" && boardStage === "active_task" && (
+                  <div className="space-y-3">
+                    <p className="rounded-xl bg-[#F5F7FE] px-3.5 py-2.5 text-[15px] leading-snug text-zinc-800">
+                      {task.questions[whichAt].text}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {task.readers.map((id) => (
+                        <button
+                          key={id}
+                          onClick={() => handleWhich(id)}
+                          disabled={whichTried.includes(id)}
+                          className={`${OPTION} disabled:pointer-events-none disabled:opacity-40`}
+                        >
+                          <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-zinc-50">
+                            <Image src={FIGURES[id].image} alt="" fill sizes="36px" className="object-contain" />
+                          </span>
+                          <span>{FIGURES[id].name}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-sm text-zinc-500">
+                      {whichTried.length > 0
+                        ? "Inte den. Vad frågar frågan efter?"
+                        : `Fråga ${whichAt + 1} av ${task.questions.length}`}
+                    </p>
+                  </div>
+                )}
+
                 {/* STOPP MITT I TEXTEN: gissa vad som kommer, och visa vad gissningen bygger på */}
                 {task.kind === "predict" && boardStage === "active_task" && (
                   <div className="space-y-2">
@@ -2773,9 +2857,11 @@ export default function CompleteWhiteboardSystem() {
                     )}
                     {concluding && pick.conclude ? (
                       <>
-                        <p className={BODY}>Vilken slutsats leder de till?</p>
+                        <p className={BODY}>Vilken slutsats kan du dra?</p>
                         <div className="space-y-2">
-                          {pick.conclude.map((option) => (
+                          {[...pick.conclude]
+                            .sort((a, b) => a.text.localeCompare(b.text, "sv"))
+                            .map((option) => (
                             <button
                               key={option.text}
                               onClick={() => handleConclude(option)}
@@ -2898,10 +2984,10 @@ export default function CompleteWhiteboardSystem() {
                   !needsLocate && (
                     <form onSubmit={handleAsk} className="space-y-1.5 border-t border-zinc-200 pt-3">
                       <label className="block space-y-1.5">
-                        {asked >= MAX_QUESTIONS && (
+                        {asked >= support.questions && (
                           <span className="text-sm text-zinc-500">Nu klarar du resten själv.</span>
                         )}
-                        {asked < MAX_QUESTIONS && (
+                        {asked < support.questions && (
                           <span className="flex gap-2">
                             <input
                               type="text"
@@ -2909,8 +2995,8 @@ export default function CompleteWhiteboardSystem() {
                               onChange={(e) => setAskText(e.target.value)}
                               maxLength={200}
                               disabled={asking}
-                              aria-label={`Fråga Edda. ${MAX_QUESTIONS - asked} frågor kvar.`}
-                              placeholder={`Fråga Edda (${MAX_QUESTIONS - asked} kvar)`}
+                              aria-label={`Fråga Edda. ${support.questions - asked} frågor kvar.`}
+                              placeholder={`Fråga Edda (${support.questions - asked} kvar)`}
                               className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-[15px] text-zinc-800 outline-none placeholder:text-zinc-400 focus:border-[#3B62E3] select-text"
                             />
                             <button
@@ -3106,7 +3192,19 @@ export default function CompleteWhiteboardSystem() {
           ))}
         </div>
         <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-          <ReadingMapChart map={readingMap} mini />
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory(null);
+              setMapOpen(true);
+            }}
+            disabled={!interest || task.kind === "map" || task.kind === "result"}
+            aria-label="Visa läskartan"
+            title="Visa läskartan"
+            className="rounded-full transition hover:ring-2 hover:ring-[#CDD9FB] focus-visible:ring-2 focus-visible:ring-[#3B62E3] disabled:pointer-events-none"
+          >
+            <ReadingMapChart map={readingMap} mini />
+          </button>
           {diagActive && (
             <span
               role="timer"
@@ -3128,6 +3226,30 @@ export default function CompleteWhiteboardSystem() {
           </button>
         </div>
       </header>
+
+      {/* LÄSKARTAN från sidhuvudet: eleven ser var hen står och kan välja mer träning */}
+      {mapOpen && task.kind !== "map" && task.kind !== "result" && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Min läskarta"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-900/30 p-4 sm:p-8"
+          onClick={() => setMapOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl space-y-4 rounded-3xl bg-white p-6 shadow-[0_20px_60px_rgba(40,40,80,0.25)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-zinc-900">Min läskarta</h2>
+              <button onClick={() => setMapOpen(false)} className="rounded-full px-3 py-1.5 text-sm font-semibold text-zinc-600 hover:bg-zinc-100">
+                Stäng
+              </button>
+            </div>
+            {mapPanel}
+          </div>
+        </div>
+      )}
 
       {/* Eddas ruta kan sitta vid sista stycket: lämna plats under texten så att den går att rulla fram */}
       <div className={`flex-1 px-5 pt-8 sm:px-8 lg:pt-12 ${step.text ? "pb-24 lg:pb-[26rem]" : "pb-24"}`}>

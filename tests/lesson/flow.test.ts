@@ -469,3 +469,27 @@ describe("målet hålls levande: nationella provet", () => {
     }
   });
 });
+
+describe("stödtrappan: stödet minskar när eleven blir bättre", () => {
+  const steps = ([1, 2, 3, 4] as const).map((level) => supportFor(level));
+
+  it("ger aldrig mer stöd på en högre nivå", () => {
+    const rank = { phrase: 2, paragraph: 1, none: 0 };
+    for (let i = 1; i < steps.length; i++) {
+      const lower = steps[i - 1];
+      const higher = steps[i];
+      expect(higher.questions).toBeLessThanOrEqual(lower.questions);
+      expect(rank[higher.point]).toBeLessThanOrEqual(rank[lower.point]);
+      expect(higher.startNudgeMs).toBeGreaterThanOrEqual(lower.startNudgeMs);
+      if (!lower.figure) expect(higher.figure).toBe(false);
+      if (!lower.missHint) expect(higher.missHint).toBe(false);
+      if (!lower.starter) expect(higher.starter).toBe(false);
+    }
+  });
+
+  it("visar figuren på de två första nivåerna och tar bort den i sista biten", () => {
+    expect(steps.map((s) => s.figure)).toEqual([true, true, false, false]);
+    expect(steps.map((s) => s.point)).toEqual(["phrase", "paragraph", "none", "none"]);
+    expect(steps.map((s) => s.questions)).toEqual([3, 2, 1, 1]);
+  });
+});

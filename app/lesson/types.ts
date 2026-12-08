@@ -193,6 +193,24 @@ export type PredictTask = {
   miss: string;
 };
 
+/** Läsfigurerna, se `figures.ts`. */
+export type ReaderId = "detektiven" | "pusslaren" | "analytikern" | "journalisten";
+
+/**
+ * Vilken läsare behövs? Eleven får en fråga om texten och väljer vilken
+ * figur som ska svara på den. Frågan besvaras inte: det är valet av
+ * lässätt som tränas, eftersom provet aldrig säger vilken sorts fråga det är.
+ */
+export type WhichTask = {
+  kind: "which";
+  prompt: string;
+  say: string;
+  /** Figurerna eleven väljer mellan: de som har tränats hittills. */
+  readers: ReaderId[];
+  questions: { text: string; reader: ReaderId }[];
+  done: { board: string; say: string };
+};
+
 export type FreeTask = {
   kind: "free";
   category: QuestionCategory;
@@ -271,6 +289,7 @@ export type Task =
   | ClickTask
   | SortTask
   | PredictTask
+  | WhichTask
   | FreeTask
   | ThinkAloudTask
   | InterestTask
@@ -297,6 +316,12 @@ export type ThemeContent = {
    * förvarning mitt i träningen och besvaras utan stöd på träningstexten.
    */
   flashback?: ChoiceTask;
+  /** En andra fråga ur minnet, från en ännu äldre del. Kommer sist i träningen. */
+  flashback2?: ChoiceTask;
+  /** Kombinera strategier: först hitta på raderna, sedan tolka mellan raderna. */
+  combo?: ClickTask;
+  /** Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är. */
+  which?: WhichTask;
   recallText: ReadingText;
   recall: (ChoiceTask | FreeTask)[];
   /**

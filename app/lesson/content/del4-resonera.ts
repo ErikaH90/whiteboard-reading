@@ -314,6 +314,54 @@ export const DEL4: PartDefinition = {
         correctFeedback: "Rätt. Den har med ämnet och båda sidorna, utan detaljer. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Den bästa har med ämnet och båda sidorna. De andra fastnar i en detalj eller säger något texten inte säger. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
       },
+      // Ur minnet igen: på raderna från del 2, utan stöd
+      flashback2: {
+        kind: "choice",
+        category: "pa_raderna",
+        prompt: "Vad kan tidig specialisering öka risken för, enligt forskarna?",
+        options: [
+          { id: "A", text: "Sömnproblem", isCorrect: false },
+          { id: "B", text: "Sämre betyg", isCorrect: false },
+          { id: "C", text: "Förslitningsskador", isCorrect: true },
+        ],
+        correctFeedback: "Rätt. Det står rakt ut i texten. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Det står rakt ut i texten: risken för förslitningsskador. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Kombinera: först hitta på raderna, sedan tolka mellan raderna
+      combo: {
+        kind: "click",
+        category: "mellan_raderna",
+        prompt: "Klicka på meningen där det står vad elitidrottarna fick av att prova flera idrotter.",
+        say: "Nu behöver du två strategier i samma uppgift. Först hittar du, sedan tolkar du. Klicka på meningen där det står vad elitidrottarna fick av att prova flera idrotter.",
+        need: 1,
+        items: [{ phrase: "bred rörelseförmåga", kind: "Hittat" }],
+        miss: "Inte den meningen. Sökläs efter orden i frågan.",
+        conclude: [
+          { text: "Att prova många idrotter hindrar inte att man blir bäst.", right: true },
+          { text: "Elitidrottare tränar mindre än andra.", right: false },
+          { text: "Man måste välja idrott före tio års ålder.", right: false },
+        ],
+        done: {
+          board: "Två strategier i en uppgift.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+        },
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren", "analytikern"],
+        questions: [
+          { text: "Borde barn vänta med att välja idrott? Motivera.", reader: "analytikern" },
+          { text: "Vilka idrotter nämns där man når toppen tidigt?", reader: "detektiven" },
+          { text: "Är texten skriven för att informera eller påverka?", reader: "journalisten" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
+      },
       recallText: {
         title: "Mer idrott i skolan?",
         source: "Informerande artikel",
@@ -474,6 +522,54 @@ export const DEL4: PartDefinition = {
         ],
         correctFeedback: "Rätt. Den har med ämnet och båda sidorna, utan detaljer och utan egen åsikt. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Den bästa har med ämnet och båda sidorna. De andra fastnar i en detalj eller lägger till en egen åsikt. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Ur minnet igen: på raderna från del 2, utan stöd
+      flashback2: {
+        kind: "choice",
+        category: "pa_raderna",
+        prompt: "Vilket land har regler för hur länge unga får spela?",
+        options: [
+          { id: "A", text: "Kina", isCorrect: true },
+          { id: "B", text: "Japan", isCorrect: false },
+          { id: "C", text: "Tyskland", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Det står rakt ut i texten. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Det står rakt ut i texten: Kina. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Kombinera: först hitta på raderna, sedan tolka mellan raderna
+      combo: {
+        kind: "click",
+        category: "mellan_raderna",
+        prompt: "Klicka på meningen där det står något om tekniska spärrar.",
+        say: "Nu behöver du två strategier i samma uppgift. Först hittar du, sedan tolkar du. Klicka på meningen där det står något om tekniska spärrar.",
+        need: 1,
+        items: [{ phrase: "tekniska spärrar", kind: "Hittat" }],
+        miss: "Inte den meningen. Sökläs efter orden i frågan.",
+        conclude: [
+          { text: "En gräns kan bli svår att få att fungera.", right: true },
+          { text: "Spärrar gör spelen roligare.", right: false },
+          { text: "Alla unga följer reglerna.", right: false },
+        ],
+        done: {
+          board: "Två strategier i en uppgift.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+        },
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren", "analytikern"],
+        questions: [
+          { text: "Är texten skriven för att informera eller påverka?", reader: "journalisten" },
+          { text: "Borde staten bestämma hur länge unga spelar? Motivera.", reader: "analytikern" },
+          { text: "Vilket land har redan regler?", reader: "detektiven" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
       },
       recallText: {
         title: "Datorspel på lektionerna",
@@ -636,6 +732,54 @@ export const DEL4: PartDefinition = {
         ],
         correctFeedback: "Rätt. Den har med ämnet, båda sidorna och mellanvägen, utan detaljer. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Den bästa har med ämnet, båda sidorna och mellanvägen. De andra fastnar i en detalj eller lägger till en egen åsikt. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Ur minnet igen: på raderna från del 2, utan stöd
+      flashback2: {
+        kind: "choice",
+        category: "pa_raderna",
+        prompt: "Vad föreslår många forskare att vi ska äta mer av?",
+        options: [
+          { id: "A", text: "Fisk", isCorrect: false },
+          { id: "B", text: "Baljväxter", isCorrect: true },
+          { id: "C", text: "Kyckling", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Det står rakt ut i texten. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Det står rakt ut i texten: baljväxter, som bönor och linser. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Kombinera: först hitta på raderna, sedan tolka mellan raderna
+      combo: {
+        kind: "click",
+        category: "mellan_raderna",
+        prompt: "Klicka på meningen där det står vad som händer utan betande djur.",
+        say: "Nu behöver du två strategier i samma uppgift. Först hittar du, sedan tolkar du. Klicka på meningen där det står vad som händer utan betande djur.",
+        need: 1,
+        items: [{ phrase: "växer många ängar igen", kind: "Hittat" }],
+        miss: "Inte den meningen. Sökläs efter orden i frågan.",
+        conclude: [
+          { text: "Betande djur är viktiga för växter och insekter.", right: true },
+          { text: "Ängarna mår bäst utan djur.", right: false },
+          { text: "Kor och får äter upp insekterna.", right: false },
+        ],
+        done: {
+          board: "Två strategier i en uppgift.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+        },
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren", "analytikern"],
+        questions: [
+          { text: "Vad bildar kor när de idisslar?", reader: "detektiven" },
+          { text: "Är texten skriven för att informera eller påverka?", reader: "journalisten" },
+          { text: "Borde skolan ha köttfria dagar? Motivera.", reader: "analytikern" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
       },
       recallText: {
         title: "Vindkraft i skogen – för eller emot?",

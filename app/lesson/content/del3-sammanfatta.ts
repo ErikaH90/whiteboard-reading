@@ -287,6 +287,54 @@ export const DEL3: PartDefinition = {
         correctFeedback: "Rätt. Det står inte rakt ut, men tiderna skrivs upp på barnens egen begäran. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Tiderna skrivs upp på barnens egen begäran. Då förstår man att de vill veta hur det går. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
       },
+      // Ur minnet igen: texttyp från del 1, utan stöd
+      flashback2: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten?",
+        options: [
+          { id: "A", text: "Övertyga läsaren om att barn ska tävla.", isCorrect: false },
+          { id: "B", text: "Informera om en fråga och visa vad olika sidor tycker.", isCorrect: true },
+          { id: "C", text: "Berätta om ett barns första tävling.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Texten tar inte ställning. Den visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Texten tar inte ställning. Den informerar och visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Kombinera: först hitta på raderna, sedan tolka mellan raderna
+      combo: {
+        kind: "click",
+        category: "mellan_raderna",
+        prompt: "Klicka på meningen där det står varför många barn slutar idrotta.",
+        say: "Nu behöver du två strategier i samma uppgift. Först hittar du, sedan tolkar du. Klicka på meningen där det står varför många barn slutar idrotta.",
+        need: 1,
+        items: [{ phrase: "Många barn slutar idrotta", kind: "Hittat" }],
+        miss: "Inte den meningen. Sökläs efter orden i frågan.",
+        conclude: [
+          { text: "Reglerna utan vinnare finns för att färre ska sluta.", right: true },
+          { text: "Reglerna gör att fler barn slutar.", right: false },
+          { text: "Reglerna har inget med saken att göra.", right: false },
+        ],
+        done: {
+          board: "Två strategier i en uppgift.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+        },
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren", "analytikern"],
+        questions: [
+          { text: "Vad är det viktigaste i texten, sagt med två meningar?", reader: "analytikern" },
+          { text: "Från vilken ålder får barn tävla om placeringar?", reader: "detektiven" },
+          { text: "Varför tror du att många slutar när kraven blir höga?", reader: "pusslaren" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
+      },
       recallText: {
         title: "Energidryck och unga idrottare",
         source: "Informerande artikel",
@@ -435,6 +483,54 @@ export const DEL3: PartDefinition = {
         ],
         correctFeedback: "Rätt. Det står inte rakt ut, men man betalar utan att veta vad man får, som i ett lotteri. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Man betalar utan att veta vad man får, som i ett lotteri. Det är ledtråden. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Ur minnet igen: texttyp från del 1, utan stöd
+      flashback2: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten?",
+        options: [
+          { id: "A", text: "Informera om loot boxes och visa vad olika sidor tycker.", isCorrect: true },
+          { id: "B", text: "Få läsaren att sluta köpa loot boxes.", isCorrect: false },
+          { id: "C", text: "Göra reklam för ett spel.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Texten tar inte ställning. Den visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Texten tar inte ställning. Den informerar och visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Kombinera: först hitta på raderna, sedan tolka mellan raderna
+      combo: {
+        kind: "click",
+        category: "mellan_raderna",
+        prompt: "Klicka på meningen där det står vad några länder har gjort.",
+        say: "Nu behöver du två strategier i samma uppgift. Först hittar du, sedan tolkar du. Klicka på meningen där det står vad några länder har gjort.",
+        need: 1,
+        items: [{ phrase: "Några länder har därför", kind: "Hittat" }],
+        miss: "Inte den meningen. Sökläs efter orden i frågan.",
+        conclude: [
+          { text: "De länderna tar kritiken på allvar.", right: true },
+          { text: "De länderna tjänar pengar på loot boxes.", right: false },
+          { text: "I de länderna spelar ingen datorspel.", right: false },
+        ],
+        done: {
+          board: "Två strategier i en uppgift.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+        },
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren", "analytikern"],
+        questions: [
+          { text: "Vad är en loot box?", reader: "detektiven" },
+          { text: "Varför kan lådorna vara svåra att motstå?", reader: "pusslaren" },
+          { text: "Vad är det viktigaste i texten, sagt med två meningar?", reader: "analytikern" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
       },
       recallText: {
         title: "Lär man sig engelska av att spela?",
@@ -591,6 +687,54 @@ export const DEL3: PartDefinition = {
         ],
         correctFeedback: "Rätt. Det står inte rakt ut, men rötterna får lite plats och träden har det tufft. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Rötterna får lite plats och träden har det tufft. Då förstår man varför de behöver bättre växtplatser. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Ur minnet igen: texttyp från del 1, utan stöd
+      flashback2: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten?",
+        options: [
+          { id: "A", text: "Få läsaren att plantera ett träd.", isCorrect: false },
+          { id: "B", text: "Berätta om en gammal lind.", isCorrect: false },
+          { id: "C", text: "Informera om vilken nytta stadsträd gör och vilka problem de har.", isCorrect: true },
+        ],
+        correctFeedback: "Rätt. Texten informerar. Den kräver ingenting av läsaren. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        incorrectFeedback: "Texten informerar om nyttan och problemen. Den kräver ingenting av läsaren. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Kombinera: först hitta på raderna, sedan tolka mellan raderna
+      combo: {
+        kind: "click",
+        category: "mellan_raderna",
+        prompt: "Klicka på meningen där det står vad som skadar stadsträden.",
+        say: "Nu behöver du två strategier i samma uppgift. Först hittar du, sedan tolkar du. Klicka på meningen där det står vad som skadar stadsträden.",
+        need: 1,
+        items: [{ phrase: "Rötterna får lite plats", kind: "Hittat" }],
+        miss: "Inte den meningen. Sökläs efter orden i frågan.",
+        conclude: [
+          { text: "Staden är en svår miljö för träd.", right: true },
+          { text: "Träd trivs bäst i städer.", right: false },
+          { text: "Träden skadar vägarna.", right: false },
+        ],
+        done: {
+          board: "Två strategier i en uppgift.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+        },
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren", "analytikern"],
+        questions: [
+          { text: "Varför nämner texten en lind som är över 200 år?", reader: "pusslaren" },
+          { text: "Vad är det viktigaste i texten, sagt med två meningar?", reader: "analytikern" },
+          { text: "Vad kan träd sänka på en varm sommardag?", reader: "detektiven" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
       },
       recallText: {
         title: "Plasten i havet",

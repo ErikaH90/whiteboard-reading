@@ -33,7 +33,9 @@ describe("läsfigurerna", () => {
   it("visar figuren i träningen men aldrig där eleven ska arbeta utan stöd", () => {
     for (const s of steps) {
       const figure = figureFor(s);
-      if (s.phase === "traning") expect(figure, s.id).not.toBeNull();
+      // När eleven själv ska avgöra vilken läsare som behövs får ingen figur visa vägen
+      if (s.task.kind === "which") expect(figure, s.id).toBeNull();
+      else if (s.phase === "traning") expect(figure, s.id).not.toBeNull();
       else expect(figure, s.id).toBeNull();
     }
   });
@@ -47,7 +49,7 @@ describe("läsfigurerna", () => {
   });
 
   it("räknar ny text eller ny figur som ett nytt uppdrag, men inte samma figur igen", () => {
-    const practice = steps.filter((s) => s.part === 2 && s.phase === "traning");
+    const practice = steps.filter((s) => s.part === 2 && s.phase === "traning" && figureFor(s));
     const index = (i: number) => steps.indexOf(practice[i]);
     expect(isNewMission(practice[0], steps[index(0) - 1])).toBe(true);
     const flags = practice.map((s, i) => isNewMission(s, steps[index(i) - 1]));

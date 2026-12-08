@@ -323,6 +323,22 @@ export const DEL2: PartDefinition = {
         correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om Elin. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Texten berättar om Elin. Den har varken krav, argument eller instruktioner. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
       },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren"],
+        questions: [
+          { text: "Varför blev Elin lagkapten till slut?", reader: "pusslaren" },
+          { text: "Hur gammal var Elin när hon ville sluta?", reader: "detektiven" },
+          { text: "Vill texten berätta eller övertyga?", reader: "journalisten" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
+      },
       recallText: {
         title: "Loppet i regnet",
         source: "Reportage",
@@ -518,6 +534,22 @@ export const DEL2: PartDefinition = {
         correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om laget. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Texten berättar om laget. Den har varken krav, argument eller instruktioner. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
       },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren"],
+        questions: [
+          { text: "Vilken dag spelar laget?", reader: "detektiven" },
+          { text: "Vill texten berätta eller övertyga?", reader: "journalisten" },
+          { text: "Vad säger videon om hur vännerna är?", reader: "pusslaren" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
+      },
       recallText: {
         title: "Natten före releasen",
         source: "Reportage",
@@ -710,6 +742,22 @@ export const DEL2: PartDefinition = {
         ],
         correctFeedback: "Rätt. Texten låter båda sidor höras och kräver ingenting själv. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
         incorrectFeedback: "Texten låter båda sidor höras och kräver ingenting själv. Den vill visa, inte påverka. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren"],
+        questions: [
+          { text: "Vill texten berätta eller övertyga?", reader: "journalisten" },
+          { text: "Vad känner Karin inför vargen?", reader: "pusslaren" },
+          { text: "När kom vargarna tillbaka?", reader: "detektiven" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+        },
       },
       recallText: {
         title: "Igelkotten i trädgården",

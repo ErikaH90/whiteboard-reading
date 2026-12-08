@@ -420,7 +420,10 @@ export function timeAdvice(
   return parts.join(" ");
 }
 
-/** Hur mycket stöd Edda ger självmant, beroende på elevens nivå i förmågan. */
+/**
+ * Stödtrappan: hur mycket stöd Edda ger, beroende på elevens nivå i förmågan.
+ * Stödet minskar när eleven blir bättre, och kommer tillbaka om nivån sjunker.
+ */
 export function supportFor(level: Level): {
   /** Meningsstartaren visas i svarsrutan. */
   starter: boolean;
@@ -428,10 +431,22 @@ export function supportFor(level: Level): {
   startNudgeMs: number;
   /** Så länge väntar hon sedan innan hon pekar ut var i texten svaret finns. */
   placeNudgeMs: number;
+  /** Läsfiguren och strategikortet visas. På de översta nivåerna avgör eleven lässättet själv. */
+  figure: boolean;
+  /** Vad Edda pekar ut efter ett fel svar: frasen, bara stycket, eller ingenting. */
+  point: "phrase" | "paragraph" | "none";
+  /** Efter ett fel klick säger Edda vad eleven ska leta efter. Annars bara att det var fel. */
+  missHint: boolean;
+  /** Så många frågor eleven får ställa till Edda per uppgift. */
+  questions: number;
 } {
-  if (level <= 1) return { starter: true, startNudgeMs: 20_000, placeNudgeMs: 35_000 };
-  if (level === 2) return { starter: true, startNudgeMs: 30_000, placeNudgeMs: 45_000 };
-  return { starter: false, startNudgeMs: 45_000, placeNudgeMs: 60_000 };
+  if (level <= 1) {
+    return { starter: true, startNudgeMs: 20_000, placeNudgeMs: 35_000, figure: true, point: "phrase", missHint: true, questions: 3 };
+  }
+  if (level === 2) {
+    return { starter: true, startNudgeMs: 30_000, placeNudgeMs: 45_000, figure: true, point: "paragraph", missHint: true, questions: 2 };
+  }
+  return { starter: false, startNudgeMs: 45_000, placeNudgeMs: 60_000, figure: false, point: "none", missHint: false, questions: 1 };
 }
 
 // ----------------------------------------------------------------------------
@@ -459,6 +474,8 @@ export function taskName(task: Task): string {
       return "Rubrik till stycke";
     case "predict":
       return "Gissa fortsättningen";
+    case "which":
+      return "Vilken läsare behövs?";
     case "free":
       if (task.pick) return task.pick.mode === "core" ? "Hitta kärnan" : task.pick.kinds ? "Visa dragen" : "Ledtrådspussel";
       return task.build ? "Bygg ett resonemang" : "Skriv ett svar";
@@ -632,6 +649,27 @@ export function buildSteps(interest: Interest): LessonStep[] {
       }
     });
 
+
+    // Slutet av träningen väver ihop det eleven kan sedan tidigare, på samma text
+    const weave = (suffix: string, phase: Phase, task: Task | undefined) => {
+      if (!task) return;
+      steps.push({
+        id: `${practiceKey}_${suffix}`,
+        part: p,
+        partTitle,
+        phase,
+        text: theme.practiceText,
+        textKey: practiceKey,
+        leveled: true,
+        task,
+      });
+    };
+    // En fråga till ur minnet, från en ännu äldre del
+    weave("minne2", "repetition", theme.flashback2);
+    // Två strategier i samma uppgift
+    weave("kombo", "traning", theme.combo);
+    // Eleven avgör själv vilken sorts fråga det är
+    weave("vilken", "traning", theme.which);
 
     theme.recall.forEach((task, i) =>
       steps.push({
