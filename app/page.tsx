@@ -483,6 +483,11 @@ export default function CompleteWhiteboardSystem() {
   const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | null>(null);
   // Läskartan öppnad från sidhuvudet, ovanpå det eleven håller på med
   const [mapOpen, setMapOpen] = useState(false);
+  // Testa dig förbi: eleven gör kapitlets återkallning direkt, utan stöd. Ett försök per
+  // kapitel. Ett enda svar som inte håller skickar eleven till kapitlets början.
+  const [testPart, setTestPart] = useState<number | null>(null);
+  const [testFailed, setTestFailed] = useState(false);
+  const [testTried, setTestTried] = useState<number[]>([]);
 
   /** För in ett AI-bedömt svar på läskartan. */
   /** För in svaret på kartan. Ger Eddas besked om förmågan steg, annars null. */
@@ -959,7 +964,34 @@ export default function CompleteWhiteboardSystem() {
     startReading(step, stepLevel, previous, null);
   }
 
+  /** Eleven vill visa att hen redan kan kapitlet: återkallningen direkt, utan stöd. */
+  function handleTestOut() {
+    const first = steps.findIndex((s) => s.part === step.part && s.phase === "aterkallning");
+    if (first < 0 || testTried.includes(step.part)) return;
+    setMapOpen(false);
+    setTestPart(step.part);
+    setTestFailed(false);
+    setTestTried((parts) => [...parts, step.part]);
+    enterStep(
+      first,
+      steps,
+      "Du testar dig förbi kapitlet. Klarar du allt utan stöd går du vidare. Annars tar vi kapitlet från början.",
+    );
+  }
+
   function handleProceedToNextStep() {
+    // Testa dig förbi: ett svar höll inte, så kapitlet börjar om från Eddas genomgång
+    if (testPart === step.part && testFailed) {
+      const start = steps.findIndex((s) => s.part === step.part && s.phase === "modellering" && !s.replay);
+      setTestPart(null);
+      setTestFailed(false);
+      enterStep(
+        Math.max(start, 0),
+        steps,
+        "Det räckte inte hela vägen den här gången. Vi tar kapitlet från början, så sitter det sedan.",
+      );
+      return;
+    }
     // Mycket läsning på rätt nivå: den som inte har nått utvecklad nivå i delen
     // får en text till innan nästa del, hämtad från ett annat intresse.
     if (AUTO_EXTRA_TEXT && task.kind === "map" && !step.extra && !autoExtraParts.includes(step.part)) {
@@ -976,10 +1008,17 @@ export default function CompleteWhiteboardSystem() {
       }
     }
     const { index, skipped } = nextStepIndex(steps, stepIndex, profile);
+    // Testa dig förbi: alla svar höll, och eleven är framme vid kartan
+    const testPassed = testPart === step.part && steps[index]?.phase === "karta";
+    if (testPassed) setTestPart(null);
     enterStep(
       index,
       steps,
-      skipped ? "Det här är du säker på, så du får svara med egna ord direkt." : undefined,
+      testPassed
+        ? "Du klarade kapitlet utan träningen. Det har du visat själv."
+        : skipped
+          ? "Det här är du säker på, så du får svara med egna ord direkt."
+          : undefined,
     );
   }
 
@@ -1067,6 +1106,8 @@ export default function CompleteWhiteboardSystem() {
 
   /** Sparar utfallet. Ger Eddas jämförelse med elevens förra försök i samma förmåga, om det gick bättre. */
   function registerOutcome(category: QuestionCategory, outcome: Outcome): string | null {
+    // Testa dig förbi: varje svar måste hålla
+    if (testPart === step.part && outcome === "wrong") setTestFailed(true);
     if (!affectsLevel(step.phase)) return null;
     const compared = comparedToLast(lastOutcomes[category], outcome);
     setLastOutcomes((o) => ({ ...o, [category]: outcome }));
@@ -1848,6 +1889,8 @@ export default function CompleteWhiteboardSystem() {
       mayExplain ? explainParagraph(task.prompt, full, task.hint?.highlight) : null,
     ]);
     const passed = ev?.passed ?? true;
+    // Testa dig förbi: ett svar som inte gick att bedöma räknas inte som godkänt
+    if (testPart === step.part && !ev) setTestFailed(true);
 
     const labels = criteriaFor(task);
     const checks =
@@ -2152,6 +2195,14 @@ export default function CompleteWhiteboardSystem() {
     // Från sidhuvudet går det att välja mer träning medan eleven tränar, aldrig mitt i ett prov
     (task.kind === "map" || task.kind === "result" || (mapOpen && step.phase === "traning")) &&
     (partFor(selectedCategory)?.part ?? 99) <= step.part;
+  // Testa dig förbi går att välja för kapitlet eleven är i, före återkallningen, en gång
+  const canTestOut =
+    mapOpen &&
+    !!selectedCategory &&
+    partFor(selectedCategory)?.part === step.part &&
+    (step.phase === "modellering" || step.phase === "traning") &&
+    testPart === null &&
+    !testTried.includes(step.part);
   // Jämförelse av två texter: fliken avgör vilken text som visas
   const viewText = compareTab === 1 && step.compareWith ? step.compareWith : step.text;
   const viewParagraphs =
@@ -2273,6 +2324,16 @@ export default function CompleteWhiteboardSystem() {
               >
                 Träna mer på det här
               </button>
+            </div>
+          )}
+          {canTestOut && (
+            <div className="mt-3 flex flex-col items-center gap-1.5">
+              <button onClick={handleTestOut} className={SECONDARY_BTN}>
+                Jag kan det här. Testa mig.
+              </button>
+              <p className="text-center text-sm text-zinc-500">
+                Du svarar utan stöd. Håller inte alla svar börjar kapitlet om.
+              </p>
             </div>
           )}
         </div>
@@ -3459,6 +3520,9 @@ const BODY = "text-[17px] font-semibold leading-snug text-zinc-900";
 const PRIMARY =
   "inline-flex items-center justify-center rounded-xl bg-[#3B62E3] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#2F52C9] disabled:opacity-40";
 const LINK = "text-sm font-semibold text-[#3B62E3] transition hover:underline";
+const SECONDARY_BTN =
+  "rounded-full border border-zinc-300 bg-white px-5 py-2.5 text-[15px] font-semibold text-zinc-800 transition hover:bg-zinc-50";
+
 const OPTION =
   "flex w-full items-start gap-2.5 rounded-xl border border-zinc-200 px-3.5 py-2.5 text-left text-[15px] leading-snug text-zinc-900 transition hover:border-[#3B62E3] hover:bg-[#F5F7FE]";
 /** Eddas lilla ruta intill texten. */
