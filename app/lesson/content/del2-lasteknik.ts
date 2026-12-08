@@ -320,8 +320,8 @@ export const DEL2: PartDefinition = {
           { id: "B", text: "Berätta om en människa så att läsaren förstår hur hon hade det.", isCorrect: true },
           { id: "C", text: "Ge instruktioner om hur man tränar ett lag.", isCorrect: false },
         ],
-        correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om Elin. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Texten berättar om Elin. Den har varken krav, argument eller instruktioner. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om Elin. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten berättar om Elin. Den har varken krav, argument eller instruktioner. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
       which: {
@@ -336,7 +336,7 @@ export const DEL2: PartDefinition = {
         ],
         done: {
           board: "Rätt läsare till varje fråga.",
-          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
       recallText: {
@@ -531,8 +531,8 @@ export const DEL2: PartDefinition = {
           { id: "B", text: "Förklara hur man kvalar till en turnering.", isCorrect: false },
           { id: "C", text: "Berätta om ett lag och deras vänskap.", isCorrect: true },
         ],
-        correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om laget. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Texten berättar om laget. Den har varken krav, argument eller instruktioner. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Texten kräver ingenting och har inga argument. Den berättar om laget. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten berättar om laget. Den har varken krav, argument eller instruktioner. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
       which: {
@@ -547,7 +547,7 @@ export const DEL2: PartDefinition = {
         ],
         done: {
           board: "Rätt läsare till varje fråga.",
-          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
       recallText: {
@@ -740,8 +740,8 @@ export const DEL2: PartDefinition = {
           { id: "B", text: "Få läsaren att tycka att vargen ska bort.", isCorrect: false },
           { id: "C", text: "Lära läsaren hur man bygger ett elstängsel.", isCorrect: false },
         ],
-        correctFeedback: "Rätt. Texten låter båda sidor höras och kräver ingenting själv. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Texten låter båda sidor höras och kräver ingenting själv. Den vill visa, inte påverka. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Texten låter båda sidor höras och kräver ingenting själv. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten låter båda sidor höras och kräver ingenting själv. Den vill visa, inte påverka. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
       which: {
@@ -756,7 +756,7 @@ export const DEL2: PartDefinition = {
         ],
         done: {
           board: "Rätt läsare till varje fråga.",
-          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
       recallText: {

@@ -85,10 +85,12 @@ describe("vad hjälpte när det tog stopp", () => {
     expect(bestHelp({ reread: 1, word: 3 })).toBe("leta efter ett viktigt ord");
   });
 
-  it("påminner aldrig om Eddas ledtråd, för den finns inte på provet", () => {
+  it("påminner aldrig om Eddas ledtråd, för den kan eleven inte ge sig själv", () => {
     expect(bestHelp({ edda: 5 })).toBeNull();
     expect(bestHelp({ edda: 5, card: 1 })).toBe("titta på strategikortet");
-    expect(helpReply("edda")).toMatch(/provet/);
+    expect(helpReply("edda")).toMatch(/läsa om stycket/);
+    // Edda motiverar inte med provet varje gång
+    for (const h of HELPED) expect(helpReply(h.id)).not.toMatch(/provet/);
     expect(HELPED.filter((h) => h.again === null).map((h) => h.id)).toEqual(["edda"]);
   });
 });

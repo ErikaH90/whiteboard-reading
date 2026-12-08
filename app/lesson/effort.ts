@@ -89,7 +89,7 @@ export function minReadSeconds(words: number): number {
 
 /** Tränarrollen, sagd rakt ut. */
 export const COACH_LINE =
-  "Jag är din tränare. Jag ger dig inte svaren, för då kan du dem inte på provet. Jag ser till att du klarar det själv.";
+  "Jag är din tränare. Jag ger dig inte svaren, för målet är att du klarar det själv. Du bestämmer mycket på vägen, och jag finns här när du vill ha hjälp.";
 
 /** Högst så här många egna frågor till Edda per uppgift. */
 export const MAX_QUESTIONS = 3;
@@ -103,7 +103,7 @@ export const HELPED = [
   { id: "reread", label: "Läste om stycket", again: "läsa om stycket" },
   { id: "word", label: "Letade efter ett viktigt ord", again: "leta efter ett viktigt ord" },
   { id: "card", label: "Tittade på strategikortet", again: "titta på strategikortet" },
-  // Eddas ledtråd finns inte på provet, så den påminner hon aldrig om
+  // Eddas ledtråd är inget eleven kan göra själv, så den påminner hon aldrig om
   { id: "edda", label: "Fick en ledtråd av Edda", again: null },
 ] as const;
 
@@ -123,6 +123,6 @@ export function bestHelp(helped: Helped): string | null {
 /** Det Edda svarar när eleven har sagt vad som hjälpte. */
 export function helpReply(id: HelpId): string {
   return id === "edda"
-    ? "På provet finns inte jag. Prova att läsa om stycket först nästa gång."
-    : "Bra. Det kan du göra på provet också.";
+    ? "Bra att du vet det. Nästa gång kan du prova att läsa om stycket först, innan du tar hjälp."
+    : "Bra. Då vet du vad som fungerar för dig.";
 }

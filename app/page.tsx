@@ -112,7 +112,8 @@ type BoardEntry = {
   /** Nivån AI-Edda satte på svaret. Visas som en tårtbit i pratbubblan. */
   quality?: Quality;
   /** Bocklistan: vad som finns i svaret och vad som saknas. */
-  checks?: { label: string; met: boolean }[];
+  /** Bocklistan. `self` är elevens egen bedömning, gjord innan Edda visade sin. */
+  checks?: { label: string; met: boolean; self?: boolean }[];
   /** Stödord i en omvisning, med stället i texten som Edda pekar på. */
   points?: { label: string; highlight?: string }[];
 };
@@ -271,6 +272,16 @@ function Highlighted({
   return out;
 }
 
+/** Edda jämför sin bedömning med elevens egen: var de överens, och annars om vad? */
+function compareSelf(checks: { label: string; met: boolean; self?: boolean }[]): string {
+  const differs = checks.find((c) => c.self !== undefined && c.self !== c.met);
+  if (!differs) return "Du bedömde ditt svar precis som jag.";
+  const what = differs.label.toLowerCase();
+  return differs.self
+    ? `Vi såg olika på en sak: ${what}. Du tyckte att det fanns med, men jag hittar det inte än.`
+    : `Du var strängare än jag: ${what} har du faktiskt med.`;
+}
+
 /** Det Edda säger när eleven får välja mellan två uppgifter. */
 const OFFER_SAY = "Nu väljer du. Du gör båda uppgifterna, men du bestämmer vilken du tar först.";
 
@@ -302,9 +313,9 @@ function withExtras(base: LessonStep[], extras: { at: number; steps: LessonStep[
 function phaseIntro(step: LessonStep): string | null {
   switch (step.phase) {
     case "aterkallning":
-      return step.text ? "Ny text. Nu svarar du helt själv, som på provet." : null;
+      return step.text ? "Ny text. Nu provar du helt själv." : null;
     case "diagnos":
-      return `Lång text, fem frågor, inget stöd. Du har ${DIAGNOS_MINUTES} minuter. Poängen visar hur utförligt du ska svara.`;
+      return `Lång text, fem frågor, inget stöd. Du har ${DIAGNOS_MINUTES} minuter. Poängen visar hur utförligt svaret behöver vara.`;
     default:
       return null;
   }
@@ -443,6 +454,9 @@ export default function CompleteWhiteboardSystem() {
   // Vilken läsare behövs? Frågan som står på tur, och figurerna eleven har provat på den
   const [whichAt, setWhichAt] = useState(0);
   const [whichTried, setWhichTried] = useState<string[]>([]);
+  // Självbedömning: eleven bockar själv av kraven innan Edda visar sin bedömning
+  const [selfCheck, setSelfCheck] = useState<boolean[] | null>(null);
+  const selfResolveRef = useRef<((ticks: boolean[]) => void) | null>(null);
   // Strategikortet: öppet eller stängt. Stängs när eleven går vidare.
   const [cardOpen, setCardOpen] = useState(false);
   // Sortera: hur många meningar som är lagda, och om eleven har valt fel hög
@@ -719,7 +733,8 @@ export default function CompleteWhiteboardSystem() {
         ? supportFor(profile[s.task.category].level).figure
         : true;
     const newFigure = guided && isNewMission(s, previous) ? figureFor(s) : null;
-    const mission = newFigure ? `${newFigure.say} ${newFigure.why}` : "";
+    // Varför delen tränas säger Edda en gång, när kapitlet börjar, inte vid varje uppdrag
+    const mission = newFigure ? newFigure.say : "";
     const say =
       s.task.kind === "choice" ||
       s.task.kind === "match" ||
@@ -758,6 +773,7 @@ export default function CompleteWhiteboardSystem() {
     setPickNote(null);
     setPickMissed(false);
     setCardOpen(false);
+    setSelfCheck(null);
     setWhichAt(0);
     setWhichTried([]);
     setPredictPick(null);
@@ -1362,6 +1378,14 @@ export default function CompleteWhiteboardSystem() {
     setBoardStage("showing_feedback");
   }
 
+  /** Eleven är klar med sin egen bedömning och vill jämföra med Eddas. */
+  function handleSelfDone() {
+    if (!selfCheck) return;
+    selfResolveRef.current?.(selfCheck);
+    selfResolveRef.current = null;
+    setSelfCheck(null);
+  }
+
   /** Stopp mitt i texten: eleven gissar vad som kommer sedan. */
   function handlePredict(index: number) {
     if (task.kind !== "predict" || boardStage !== "active_task") return;
@@ -1649,7 +1673,7 @@ export default function CompleteWhiteboardSystem() {
       setMarks({ phrases: [], good: false, paragraph: hintParagraph });
       const entry = eddaReply(
         { tone: "hint", text: "Klicka på meningen i det gula stycket som ger svaret." },
-        "Inte den heller. Jag säger inte svaret, för då kan du det inte på provet. Svaret finns i det gula stycket. Klicka på meningen som ger svaret.",
+        "Inte den heller. Du hittar det själv: svaret finns i det gula stycket. Klicka på meningen som ger svaret.",
       );
       setBoardHistory((prev) => [...promptOnly(prev), entry]);
       return;
@@ -1811,7 +1835,7 @@ export default function CompleteWhiteboardSystem() {
         const ask = breakdown.steps[breakdown.answers.length].ask;
         const entry = eddaReply(
           { tone: "hint", text: ask },
-          `Jag ger dig inte svaret, för då kan du det inte på provet. Skriv det du tror, även om du är osäker. ${ask}`,
+          `Jag ger dig inte svaret, för det här klarar du själv. Skriv det du tror, även om du är osäker. ${ask}`,
         );
         setBoardHistory((prev) => [...promptOnly(prev), entry]);
         return;
@@ -1870,7 +1894,7 @@ export default function CompleteWhiteboardSystem() {
         { tone: "hint", text: smaller },
         `${
           mood === "uppgiven" ? "Jag ser att det tar emot just nu, och det är okej. " : ""
-        }Det där räknar jag inte som ett försök. Jag ger dig inte svaret, för då kan du det inte på provet. Vi tar ett mindre steg. ${smaller}`,
+        }Det där räknar jag inte som ett försök. Vi tar ett mindre steg, så kommer du vidare själv. ${smaller}`,
       );
       setBoardHistory((prev) => [...promptOnly(prev), entry]);
       return;
@@ -1884,21 +1908,37 @@ export default function CompleteWhiteboardSystem() {
     // om eleven har fastnat: första försöket att resonera räckte inte.
     const mayExplain =
       helpAllowed && attempts === 0 && task.category === "resonera" && !!step.text;
-    const [ev, interpretation] = await Promise.all([
+    // Självbedömning: medan Edda läser bedömer eleven sitt eget svar mot samma krav.
+    // Sedan jämförs de två, så att eleven lär sig se själv vad ett svar innehåller.
+    const labels = criteriaFor(task);
+    const askSelf =
+      (step.phase === "traning" || step.phase === "aterkallning") && labels.length > 0 && !retell;
+    const ownPromise: Promise<boolean[] | null> = askSelf
+      ? new Promise((resolve) => {
+          selfResolveRef.current = resolve;
+          setSelfCheck(labels.map(() => false));
+        })
+      : Promise.resolve(null);
+    if (askSelf && audioUnlocked) eddaSpeak("Innan jag svarar: vad tycker du själv att du har med?");
+    const [ev, interpretation, own] = await Promise.all([
       evaluate(step, full, stepLevel, attempts + 1),
       mayExplain ? explainParagraph(task.prompt, full, task.hint?.highlight) : null,
+      ownPromise,
     ]);
+    setSelfCheck(null);
     const passed = ev?.passed ?? true;
     // Testa dig förbi: ett svar som inte gick att bedöma räknas inte som godkänt
     if (testPart === step.part && !ev) setTestFailed(true);
 
-    const labels = criteriaFor(task);
     const checks =
       ev?.checks?.length === labels.length
-        ? labels.map((label, i) => ({ label, met: ev.checks![i] }))
+        ? labels.map((label, i) => ({ label, met: ev.checks![i], self: own?.[i] }))
         : undefined;
     // Edda säger sin kommentar. På tavlan står bara bocklistan.
-    const say = ev?.boardFeedback || task.fallbackFeedback;
+    // Först jämför hon med elevens egen bedömning, om eleven har gjort en.
+    const say = [checks && own ? compareSelf(checks) : "", ev?.boardFeedback || task.fallbackFeedback]
+      .filter(Boolean)
+      .join(" ");
     const feedback: Omit<BoardEntry, "sender" | "spoken"> = {
       tone: "feedback",
       ok: passed,
@@ -1998,7 +2038,7 @@ export default function CompleteWhiteboardSystem() {
       `${passed && attempts > 0 ? `Du gav inte upp, och det gav resultat. ${say}` : say} ${
         // Ett godkänt svar helt utan stöd är precis det provet kräver
         passed && step.phase === "aterkallning" && step.text
-          ? "Så här ska det gå till på nationella provet: du klarade det helt själv."
+          ? "Det där klarade du helt själv."
           : ""
       } ${cheer}`,
     );
@@ -2563,6 +2603,12 @@ export default function CompleteWhiteboardSystem() {
                               <span className={c.met ? "text-zinc-500" : "text-zinc-900"}>
                                 {c.label}
                               </span>
+                              {/* Där eleven och Edda såg olika på svaret */}
+                              {c.self !== undefined && c.self !== c.met && (
+                                <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">
+                                  du: {c.self ? "ja" : "nej"}
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>
@@ -2956,7 +3002,39 @@ export default function CompleteWhiteboardSystem() {
                   </div>
                 )}
 
-                {boardStage === "active_task" && task.kind === "free" && !needsLocate && !pick && !buildStage && (
+                {/* SJÄLVBEDÖMNING: eleven bockar av kraven själv, innan Edda visar sin bedömning */}
+                {selfCheck && task.kind === "free" && !eddaSpeaking && (
+                  <div className="space-y-3">
+                    <p className="text-sm leading-snug text-zinc-500">
+                      Ditt svar: <span className="italic text-zinc-700">{lastAnswer}</span>
+                    </p>
+                    <p className={BODY}>Vad tycker du själv att du har med?</p>
+                    <div className="space-y-2">
+                      {criteriaFor(task).map((label, i) => (
+                        <button
+                          key={label}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={selfCheck[i]}
+                          onClick={() => setSelfCheck((ticks) => ticks && ticks.map((t, n) => (n === i ? !t : t)))}
+                          className={OPTION}
+                        >
+                          {selfCheck[i] ? (
+                            <CorrectMark small />
+                          ) : (
+                            <span className="h-6 w-6 shrink-0 rounded-full border-2 border-zinc-400" />
+                          )}
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button onClick={handleSelfDone} className={PRIMARY}>
+                      Jämför med Edda
+                    </button>
+                  </div>
+                )}
+
+                {boardStage === "active_task" && task.kind === "free" && !needsLocate && !pick && !buildStage && !selfCheck && (
                   <form onSubmit={handleFreeTextSubmit} className="space-y-3">
                     {build && buildSide !== null && located && (buildExplain || ownExplain) && !breakdown && (
                       <ol className="space-y-1 text-sm leading-snug text-zinc-500">
@@ -3186,7 +3264,7 @@ export default function CompleteWhiteboardSystem() {
                 {/* VAD HJÄLPTE? Eleven sätter ord på sin egen strategi */}
                 {askHelp && !eddaSpeaking && (
                   <div className="space-y-2">
-                    <p className={BODY}>Det tog stopp, men du klarade det. Vad hjälpte dig?</p>
+                    <p className={BODY}>Det tog stopp, men du klarade det. Vill du säga vad som hjälpte?</p>
                     <div className="space-y-2">
                       {HELPED.map((h) => (
                         <button key={h.id} onClick={() => handleHelped(h.id)} className={OPTION}>
@@ -3199,7 +3277,7 @@ export default function CompleteWhiteboardSystem() {
                 {helpNote && boardStage === "showing_feedback" && !eddaSpeaking && (
                   <p className="text-[15px] leading-snug text-zinc-700">{helpNote}</p>
                 )}
-                {boardStage === "showing_feedback" && !isLastStep && !eddaSpeaking && !askHelp && (
+                {boardStage === "showing_feedback" && !isLastStep && !eddaSpeaking && (
                   <button onClick={handleProceedToNextStep} className={PRIMARY}>
                     Gå vidare
                   </button>

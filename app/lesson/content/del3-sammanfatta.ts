@@ -284,8 +284,8 @@ export const DEL3: PartDefinition = {
           { id: "B", text: "De vill veta hur det går för dem.", isCorrect: true },
           { id: "C", text: "De tycker att simning är tråkigt.", isCorrect: false },
         ],
-        correctFeedback: "Rätt. Det står inte rakt ut, men tiderna skrivs upp på barnens egen begäran. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Tiderna skrivs upp på barnens egen begäran. Då förstår man att de vill veta hur det går. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Det står inte rakt ut, men tiderna skrivs upp på barnens egen begäran. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Tiderna skrivs upp på barnens egen begäran. Då förstår man att de vill veta hur det går. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Ur minnet igen: texttyp från del 1, utan stöd
       flashback2: {
@@ -297,8 +297,8 @@ export const DEL3: PartDefinition = {
           { id: "B", text: "Informera om en fråga och visa vad olika sidor tycker.", isCorrect: true },
           { id: "C", text: "Berätta om ett barns första tävling.", isCorrect: false },
         ],
-        correctFeedback: "Rätt. Texten tar inte ställning. Den visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Texten tar inte ställning. Den informerar och visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Texten tar inte ställning. Den visar båda sidor. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten tar inte ställning. Den informerar och visar båda sidor. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Kombinera: först hitta på raderna, sedan tolka mellan raderna
       combo: {
@@ -316,7 +316,7 @@ export const DEL3: PartDefinition = {
         ],
         done: {
           board: "Två strategier i en uppgift.",
-          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. Ofta behövs båda i samma fråga.",
         },
       },
       // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
@@ -332,7 +332,7 @@ export const DEL3: PartDefinition = {
         ],
         done: {
           board: "Rätt läsare till varje fråga.",
-          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
       recallText: {
@@ -481,8 +481,8 @@ export const DEL3: PartDefinition = {
           { id: "B", text: "Lådorna kostar mer än hela spelet.", isCorrect: false },
           { id: "C", text: "Lådorna är förbjudna för barn.", isCorrect: false },
         ],
-        correctFeedback: "Rätt. Det står inte rakt ut, men man betalar utan att veta vad man får, som i ett lotteri. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Man betalar utan att veta vad man får, som i ett lotteri. Det är ledtråden. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Det står inte rakt ut, men man betalar utan att veta vad man får, som i ett lotteri. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Man betalar utan att veta vad man får, som i ett lotteri. Det är ledtråden. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Ur minnet igen: texttyp från del 1, utan stöd
       flashback2: {
@@ -494,8 +494,8 @@ export const DEL3: PartDefinition = {
           { id: "B", text: "Få läsaren att sluta köpa loot boxes.", isCorrect: false },
           { id: "C", text: "Göra reklam för ett spel.", isCorrect: false },
         ],
-        correctFeedback: "Rätt. Texten tar inte ställning. Den visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Texten tar inte ställning. Den informerar och visar båda sidor. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Texten tar inte ställning. Den visar båda sidor. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten tar inte ställning. Den informerar och visar båda sidor. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Kombinera: först hitta på raderna, sedan tolka mellan raderna
       combo: {
@@ -513,7 +513,7 @@ export const DEL3: PartDefinition = {
         ],
         done: {
           board: "Två strategier i en uppgift.",
-          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. Ofta behövs båda i samma fråga.",
         },
       },
       // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
@@ -529,7 +529,7 @@ export const DEL3: PartDefinition = {
         ],
         done: {
           board: "Rätt läsare till varje fråga.",
-          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
       recallText: {
@@ -685,8 +685,8 @@ export const DEL3: PartDefinition = {
           { id: "B", text: "Att träden växer för fort.", isCorrect: false },
           { id: "C", text: "Att träden i dag har för lite plats för att må bra.", isCorrect: true },
         ],
-        correctFeedback: "Rätt. Det står inte rakt ut, men rötterna får lite plats och träden har det tufft. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Rötterna får lite plats och träden har det tufft. Då förstår man varför de behöver bättre växtplatser. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Det står inte rakt ut, men rötterna får lite plats och träden har det tufft. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Rötterna får lite plats och träden har det tufft. Då förstår man varför de behöver bättre växtplatser. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Ur minnet igen: texttyp från del 1, utan stöd
       flashback2: {
@@ -698,8 +698,8 @@ export const DEL3: PartDefinition = {
           { id: "B", text: "Berätta om en gammal lind.", isCorrect: false },
           { id: "C", text: "Informera om vilken nytta stadsträd gör och vilka problem de har.", isCorrect: true },
         ],
-        correctFeedback: "Rätt. Texten informerar. Den kräver ingenting av läsaren. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
-        incorrectFeedback: "Texten informerar om nyttan och problemen. Den kräver ingenting av läsaren. På provet vet du inte heller i förväg vilken sorts fråga som kommer.",
+        correctFeedback: "Rätt. Texten informerar. Den kräver ingenting av läsaren. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten informerar om nyttan och problemen. Den kräver ingenting av läsaren. Den frågan kom utan förvarning, och du plockade fram det själv.",
       },
       // Kombinera: först hitta på raderna, sedan tolka mellan raderna
       combo: {
@@ -717,7 +717,7 @@ export const DEL3: PartDefinition = {
         ],
         done: {
           board: "Två strategier i en uppgift.",
-          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. På provet behöver du ofta båda i samma fråga.",
+          say: "Du gjorde två saker. Först letade du på raderna, sedan tolkade du mellan raderna. Ofta behövs båda i samma fråga.",
         },
       },
       // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
@@ -733,7 +733,7 @@ export const DEL3: PartDefinition = {
         ],
         done: {
           board: "Rätt läsare till varje fråga.",
-          say: "På provet står det inte vilken sorts fråga det är. Det avgör du själv, precis som nu.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
       recallText: {
