@@ -51,6 +51,7 @@ import {
   COACH_LINE,
   LOCATE_PROMPTS,
   HELPED,
+  whyWorthIt,
   bestHelp,
   helpReply,
   type HelpId,
@@ -663,6 +664,13 @@ export default function CompleteWhiteboardSystem() {
     playText(text, () => setEddaTalking(false));
   }
 
+  /** Eleven avbryter Edda mitt i en replik. Uppgiften visas direkt. */
+  function skipEdda() {
+    stopAudio();
+    setIsPlayingAudio(false);
+    setEddaTalking(false);
+  }
+
   function speakThought(t: ThinkAloudTask, index: number) {
     eddaSpeak(index < 0 ? t.intro : index < t.thoughts.length ? t.thoughts[index].text : t.summary);
   }
@@ -735,6 +743,8 @@ export default function CompleteWhiteboardSystem() {
     const newFigure = guided && isNewMission(s, previous) ? figureFor(s) : null;
     // Varför delen tränas säger Edda en gång, när kapitlet börjar, inte vid varje uppdrag
     const mission = newFigure ? newFigure.say : "";
+    // Värdet av mödan: före varje uppgift i träningen säger Edda vad eleven vinner på den
+    const why = s.phase === "traning" ? whyWorthIt(s.task) : "";
     const say =
       s.task.kind === "choice" ||
       s.task.kind === "match" ||
@@ -750,7 +760,7 @@ export default function CompleteWhiteboardSystem() {
               ? s.task.build.say
               : `Innan du skriver: ${LOCATE_PROMPTS[s.task.category]}`
           : "";
-    return [mission, say].filter(Boolean).join(" ");
+    return [mission, why, say].filter(Boolean).join(" ");
   }
 
   function enterStep(index: number, list: LessonStep[] = steps, note?: string) {
@@ -1673,7 +1683,7 @@ export default function CompleteWhiteboardSystem() {
       setMarks({ phrases: [], good: false, paragraph: hintParagraph });
       const entry = eddaReply(
         { tone: "hint", text: "Klicka på meningen i det gula stycket som ger svaret." },
-        "Inte den heller. Du hittar det själv: svaret finns i det gula stycket. Klicka på meningen som ger svaret.",
+        "Inte den heller. Frågan är klurig, så jag visar var du kan leta: svaret finns i det gula stycket. Klicka på meningen som ger svaret.",
       );
       setBoardHistory((prev) => [...promptOnly(prev), entry]);
       return;
@@ -1835,7 +1845,7 @@ export default function CompleteWhiteboardSystem() {
         const ask = breakdown.steps[breakdown.answers.length].ask;
         const entry = eddaReply(
           { tone: "hint", text: ask },
-          `Jag ger dig inte svaret, för det här klarar du själv. Skriv det du tror, även om du är osäker. ${ask}`,
+          `Det är okej att det tar emot. Skriv det du tror, även om du är osäker. Det behöver inte vara rätt. ${ask}`,
         );
         setBoardHistory((prev) => [...promptOnly(prev), entry]);
         return;
@@ -1894,7 +1904,7 @@ export default function CompleteWhiteboardSystem() {
         { tone: "hint", text: smaller },
         `${
           mood === "uppgiven" ? "Jag ser att det tar emot just nu, och det är okej. " : ""
-        }Det där räknar jag inte som ett försök. Vi tar ett mindre steg, så kommer du vidare själv. ${smaller}`,
+        }Jag behöver lite mer av dig för att kunna hjälpa till. Vi tar ett mindre steg, så kommer du vidare själv. ${smaller}`,
       );
       setBoardHistory((prev) => [...promptOnly(prev), entry]);
       return;
@@ -2408,7 +2418,7 @@ export default function CompleteWhiteboardSystem() {
         Innan du läser
       </p>
       {eddaSpeaking ? (
-        <EddaTalking />
+        <EddaTalking onSkip={skipEdda} />
       ) : (
         <div className="space-y-3">
           {step.bridge && <p className="text-sm leading-snug text-zinc-500">{step.bridge}</p>}
@@ -2513,7 +2523,7 @@ export default function CompleteWhiteboardSystem() {
 
             {/* Uppgift, svar och återkoppling */}
             {/* Medan Edda pratar syns bara hon och prickarna. Eleven lyssnar. */}
-            {boardStage !== "listening_blank" && eddaSpeaking && <EddaTalking />}
+            {boardStage !== "listening_blank" && eddaSpeaking && <EddaTalking onSkip={skipEdda} />}
 
             {boardStage !== "listening_blank" && !eddaSpeaking && (
               <div className="space-y-4">
@@ -2541,6 +2551,15 @@ export default function CompleteWhiteboardSystem() {
                   ) : (
                     <h2 className="text-lg font-bold text-zinc-900">{phaseHeading(step)}</h2>
                   ))}
+
+                {/* Utan ljud står skälet som en kort rad, eftersom eleven annars inte får det alls */}
+                {!audioUnlocked &&
+                  step.phase === "traning" &&
+                  boardStage === "active_task" &&
+                  attempts === 0 &&
+                  whyWorthIt(task) && (
+                    <p className="text-sm leading-snug text-zinc-500">{whyWorthIt(task)}</p>
+                  )}
 
                 {(showHistory ? boardHistory : []).map((item, idx) => {
                   if (item.sender === "student") {
@@ -2636,7 +2655,7 @@ export default function CompleteWhiteboardSystem() {
                 {/* MODELLERING: Edda berättar, sedan står bara stödordet kvar */}
                 {task.kind === "think_aloud" &&
                   (eddaSpeaking ? (
-                    <EddaTalking />
+                    <EddaTalking onSkip={skipEdda} />
                   ) : guessing !== null ? (
                     // Eleven gissar var Edda tittar, innan hon visar det
                     <EddaSays>
@@ -2936,7 +2955,7 @@ export default function CompleteWhiteboardSystem() {
                 {offerEasier && boardStage === "active_task" && !breakdown && (
                   <div className="space-y-2 rounded-xl bg-[#F5F7FE] px-3.5 py-3">
                     <p className="text-[15px] leading-snug text-zinc-800">
-                      Vill du ta en lättare text först?
+                      Den här var svår, och det är okej att det känns surt. Vill du ta en lättare text först?
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={handleEasierText} className={PRIMARY}>
@@ -3684,11 +3703,21 @@ function EddaFace() {
 }
 
 /** Edda pratar och eleven lyssnar: bara figuren och tre pulserande prickar. */
-function EddaTalking() {
+function EddaTalking({ onSkip }: { onSkip?: () => void }) {
   return (
     <div className="flex items-center gap-3">
       <EddaFace />
       <TalkingDots />
+      {/* Eleven bestämmer tempot: ett klick tystar Edda och visar uppgiften */}
+      {onSkip && (
+        <button
+          type="button"
+          onClick={onSkip}
+          className="ml-auto rounded-full px-3 py-1.5 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100"
+        >
+          Hoppa över
+        </button>
+      )}
     </div>
   );
 }

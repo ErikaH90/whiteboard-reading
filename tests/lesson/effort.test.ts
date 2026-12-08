@@ -1,3 +1,4 @@
+import { INTERESTS, buildSteps } from "../../app/lesson/flow";
 import { describe, expect, it } from "vitest";
 import {
   isRealAttempt,
@@ -5,6 +6,7 @@ import {
   moodOf,
   type EffortEvent,
   HELPED,
+  whyWorthIt,
   bestHelp,
   helpReply,
 } from "../../app/lesson/effort";
@@ -92,5 +94,33 @@ describe("vad hjälpte när det tog stopp", () => {
     // Edda motiverar inte med provet varje gång
     for (const h of HELPED) expect(helpReply(h.id)).not.toMatch(/provet/);
     expect(HELPED.filter((h) => h.again === null).map((h) => h.id)).toEqual(["edda"]);
+  });
+});
+
+describe("varför övningen är värd mödan", () => {
+  const steps = INTERESTS.flatMap((i) => buildSteps(i.id));
+  const practice = steps.filter((s) => s.phase === "traning");
+
+  it("har ett kort skäl för varje uppgift i träningen", () => {
+    for (const s of practice) {
+      const why = whyWorthIt(s.task);
+      expect(why.length, s.id).toBeGreaterThan(10);
+      expect(why.split(" ").length, s.id).toBeLessThanOrEqual(18);
+    }
+  });
+
+  it("handlar om vad eleven vinner, inte om provet eller om vad eleven måste", () => {
+    for (const s of practice) {
+      expect(whyWorthIt(s.task), s.id).not.toMatch(/provet|måste|\bska\b/i);
+    }
+  });
+
+  it("varierar mellan uppgifterna i ett kapitel", () => {
+    for (const part of [1, 2, 3, 4]) {
+      const whys = new Set(
+        practice.filter((s) => s.part === part && s.id.includes("_sport_")).map((s) => whyWorthIt(s.task)),
+      );
+      expect(whys.size, `del ${part}`).toBeGreaterThanOrEqual(3);
+    }
   });
 });

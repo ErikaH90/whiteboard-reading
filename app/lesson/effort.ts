@@ -1,4 +1,4 @@
-import type { QuestionCategory } from "./types";
+import type { QuestionCategory, Task } from "./types";
 
 // ============================================================================
 // Ansträngning: Edda är en tränare, inte en svarsmaskin. Hjälp kostar ett
@@ -125,4 +125,50 @@ export function helpReply(id: HelpId): string {
   return id === "edda"
     ? "Bra att du vet det. Nästa gång kan du prova att läsa om stycket först, innan du tar hjälp."
     : "Bra. Då vet du vad som fungerar för dig.";
+}
+
+// ----------------------------------------------------------------------------
+// Varför övningen är värd mödan: en kort mening som Edda säger före varje
+// uppgift i träningen. Den handlar om vad eleven själv vinner på att anstränga
+// sig, inte om provet och inte om vad eleven måste göra.
+// ----------------------------------------------------------------------------
+
+const WHY_CHOICE: Record<QuestionCategory, string> = {
+  texttyp: "När du ser vad en text vill kan du själv avgöra hur mycket du litar på den.",
+  pa_raderna: "Den som hittar snabbt i en text slipper läsa om allt.",
+  mellan_raderna: "Det intressanta i en text står ofta mellan raderna. Här tränar du på att se det.",
+  sammanfatta: "Den som skiljer viktigt från oviktigt minns mer av det hen läser.",
+  resonera: "Ett bra belägg gör att andra lyssnar på det du säger.",
+};
+
+/** Varför uppgiften är värd ansträngningen. Tom för uppgifter som inte är träning. */
+export function whyWorthIt(task: Task): string {
+  switch (task.kind) {
+    case "choice":
+      return task.click ? WHY_CHOICE.pa_raderna : WHY_CHOICE[task.category];
+    case "click":
+      return task.conclude
+        ? "Kluriga frågor kräver ofta två steg. Här tränar du på att ta dem i tur och ordning."
+        : "Den som kan kontrollera ett påstående mot texten blir svår att lura.";
+    case "sort":
+      return "Den som ser skillnad på fakta och åsikt blir svårare att påverka.";
+    case "match":
+      return "När varje stycke har en rubrik kan du hålla hela texten i huvudet.";
+    case "predict":
+      return "En gissning ger dig något att läsa efter, och då fastnar mer.";
+    case "which":
+      return "Den som själv väljer hur hen läser klarar vilken text som helst.";
+    case "free":
+      if (task.pick) {
+        if (task.pick.mode === "core") return "Kärnan är det du har kvar när du har läst klart. Den hittar du bäst själv.";
+        return task.pick.kinds
+          ? "När du kan peka på var det står kan du visa att du har rätt."
+          : "En slutsats du själv har lagt ihop av ledtrådar litar du på.";
+      }
+      return task.build
+        ? "Ett resonemang du har byggt själv kan du stå för."
+        : "När du skriver med egna ord märker du vad du faktiskt har förstått.";
+    default:
+      return "";
+  }
 }
