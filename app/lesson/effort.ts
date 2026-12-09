@@ -172,3 +172,40 @@ export function whyWorthIt(task: Task): string {
       return "";
   }
 }
+
+// ----------------------------------------------------------------------------
+// Felmönster: vilket krav eleven oftast missar i en förmåga. Edda tar ett kliv
+// fram och påminner om just det före nästa skrivuppgift. När eleven får med
+// kravet räknas det ner igen, så att Edda backar när det sitter.
+// ----------------------------------------------------------------------------
+
+export type Weak = Partial<Record<QuestionCategory, Record<string, number>>>;
+
+/** Så många gånger ska ett krav ha saknats innan Edda tar upp det. */
+export const WEAK_FROM = 2;
+
+/** Uppdaterar felmönstret efter ett bedömt svar. */
+export function noteChecks(
+  weak: Weak,
+  category: QuestionCategory,
+  checks: { label: string; met: boolean }[],
+): Weak {
+  const counts = { ...(weak[category] ?? {}) };
+  for (const c of checks) {
+    const next = Math.max(0, Math.min(9, (counts[c.label] ?? 0) + (c.met ? -1 : 1)));
+    if (next === 0) delete counts[c.label];
+    else counts[c.label] = next;
+  }
+  return { ...weak, [category]: counts };
+}
+
+/** Kravet eleven oftast har missat, bland dem som den här uppgiften har. */
+export function commonMiss(weak: Weak, category: QuestionCategory, labels: string[]): string | null {
+  const counts = weak[category] ?? {};
+  let best: string | null = null;
+  for (const label of labels) {
+    const n = counts[label] ?? 0;
+    if (n >= WEAK_FROM && (best === null || n > (counts[best] ?? 0))) best = label;
+  }
+  return best;
+}

@@ -335,6 +335,35 @@ export const DEL3: PartDefinition = {
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Konstgräs eller naturgräs?",
+          source: "Informerande artikel",
+          paragraphs: [
+            "Allt fler fotbollsplaner i Sverige har konstgräs i stället för naturgräs. Konstgräset tål att användas nästan hela året.",
+            "Föreningarna får fler träningstider, och matcher behöver sällan ställas in på grund av regn. En plan i Norrland kunde användas redan i mars förra året.",
+            "Men många planer fylls med små gummikorn som kan spridas till naturen som mikroplast. Kritiker påpekar också att konstgräs blir mycket varmt på sommaren.",
+            "Flera kommuner prövar nu andra fyllnadsmaterial, till exempel kork.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "sammanfatta",
+            prompt: "Edda säger: Konstgräs går bara att använda på sommaren. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: konstgräs går bara att använda på sommaren. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "nästan hela året", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Konstgräset tål att användas nästan hela året." },
+          },
+          summaryTask(
+            "Sammanfattningen tar med: ämnet (konstgräs ersätter naturgräs på många planer), fördelen (fler träningstider, tål väder), nackdelen (gummikorn sprids som mikroplast, blir varmt) och läget nu (kommuner prövar andra material). Detaljen om planen i Norrland ska inte vara med. Egna ord, inga egna åsikter.",
+            true,
+          ),
+        ],
+      },
       recallText: {
         title: "Energidryck och unga idrottare",
         source: "Informerande artikel",
@@ -531,6 +560,35 @@ export const DEL3: PartDefinition = {
           board: "Rätt läsare till varje fråga.",
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
+      },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Skärmtid – ett mått som räcker?",
+          source: "Informerande artikel",
+          paragraphs: [
+            "Många föräldrar sätter gränser för hur många timmar barnen får sitta vid skärmen. Skärmtid har blivit ett vanligt mått på om användningen är sund.",
+            "De som försvarar måttet menar att det är enkelt att förstå och att det skyddar sömn och rörelse. En familj i Umeå har en äggklocka som ringer efter en timme.",
+            "Kritiker menar att timmarna säger för lite. Att spela med vänner, titta på film och göra läxor är olika saker, även om allt sker vid en skärm.",
+            "Forskare föreslår därför att man också frågar vad barnet gör och vad som väljs bort.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "sammanfatta",
+            prompt: "Edda säger: Alla tycker att skärmtid är ett bra mått. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: alla tycker att skärmtid är ett bra mått. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "timmarna säger för lite", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Kritikerna menar att timmarna säger för lite." },
+          },
+          summaryTask(
+            "Sammanfattningen tar med: ämnet (skärmtid som mått på sund användning), skälet för (enkelt, skyddar sömn och rörelse), kritiken (timmarna säger för lite, olika aktiviteter är olika saker) och förslaget (fråga också vad barnet gör och vad som väljs bort). Detaljen om familjen i Umeå ska inte vara med. Egna ord, inga egna åsikter.",
+            true,
+          ),
+        ],
       },
       recallText: {
         title: "Lär man sig engelska av att spela?",
@@ -735,6 +793,35 @@ export const DEL3: PartDefinition = {
           board: "Rätt läsare till varje fråga.",
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
+      },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Ska vi mata fåglarna?",
+          source: "Informerande artikel",
+          paragraphs: [
+            "På vintern hänger många upp talgbollar och frön åt småfåglarna. Fågelmatning är vanligt i hela landet.",
+            "De som matar menar att fler fåglar överlever kalla vintrar och att människor lär sig känna igen arterna. I en trädgård i Dalarna räknade en familj till fjorton arter på en dag.",
+            "Men vid smutsiga fågelbord kan sjukdomar spridas mellan fåglarna. Spilld mat kan också locka råttor.",
+            "Experter råder därför den som matar att hålla rent och att fortsätta hela vintern.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "sammanfatta",
+            prompt: "Edda säger: Fågelmatning har bara fördelar. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: fågelmatning har bara fördelar. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "sjukdomar spridas", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Vid smutsiga fågelbord kan sjukdomar spridas." },
+          },
+          summaryTask(
+            "Sammanfattningen tar med: ämnet (fågelmatning på vintern är vanligt), fördelarna (fler fåglar överlever, människor lär sig arterna), riskerna (sjukdomar sprids vid smutsiga bord, spilld mat lockar råttor) och rådet (håll rent och fortsätt hela vintern). Detaljen om familjen i Dalarna ska inte vara med. Egna ord, inga egna åsikter.",
+            true,
+          ),
+        ],
       },
       recallText: {
         title: "Plasten i havet",

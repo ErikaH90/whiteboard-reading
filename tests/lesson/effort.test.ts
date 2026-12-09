@@ -6,6 +6,8 @@ import {
   moodOf,
   type EffortEvent,
   HELPED,
+  commonMiss,
+  noteChecks,
   whyWorthIt,
   bestHelp,
   helpReply,
@@ -122,5 +124,27 @@ describe("varför övningen är värd mödan", () => {
       );
       expect(whys.size, `del ${part}`).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe("felmönster: Edda tar ett kliv fram, och ett tillbaka", () => {
+  const miss = [{ label: "Belägg", met: false }, { label: "Påstående", met: true }];
+
+  it("tar upp ett krav först när det har saknats flera gånger", () => {
+    const once = noteChecks({}, "resonera", miss);
+    expect(commonMiss(once, "resonera", ["Belägg", "Påstående"])).toBeNull();
+    const twice = noteChecks(once, "resonera", miss);
+    expect(commonMiss(twice, "resonera", ["Belägg", "Påstående"])).toBe("Belägg");
+    // Bara krav som uppgiften faktiskt har
+    expect(commonMiss(twice, "resonera", ["Påstående"])).toBeNull();
+    expect(commonMiss(twice, "sammanfatta", ["Belägg"])).toBeNull();
+  });
+
+  it("backar när eleven får med kravet igen", () => {
+    let weak = noteChecks(noteChecks({}, "resonera", miss), "resonera", miss);
+    weak = noteChecks(weak, "resonera", [{ label: "Belägg", met: true }]);
+    expect(commonMiss(weak, "resonera", ["Belägg"])).toBeNull();
+    weak = noteChecks(weak, "resonera", [{ label: "Belägg", met: true }]);
+    expect(weak.resonera).toEqual({});
   });
 });

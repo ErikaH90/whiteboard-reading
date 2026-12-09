@@ -13,6 +13,20 @@ const recallTexttyp: FreeTask = {
     "Tänk på: Vill texten informera neutralt eller påverka? Peka sedan på två konkreta drag i texten.",
 };
 
+/** Texttypsfrågan med stöd, för en text till när återkallningen inte höll. */
+function bonusTexttyp(rubric: string): FreeTask {
+  return {
+    kind: "free",
+    category: "texttyp",
+    prompt: "Vilken typ av text är det här, och vad vill den? Visa det med två drag ur texten.",
+    placeholder: "Det är en ... som vill ... Ett drag är ... Ett annat drag är ...",
+    criteria: ["Rätt texttyp", "Syftet", "Två drag ur texten"],
+    rubric,
+    hint: { text: "Tar skribenten ställning, eller berättar texten bara vad som har hänt?" },
+    fallbackFeedback: "Säg om texten vill informera eller påverka, och peka på två ställen som visar det.",
+  };
+}
+
 export const DEL1: PartDefinition = {
   part: 1,
   title: "Texttypers särdrag",
@@ -276,6 +290,33 @@ export const DEL1: PartDefinition = {
             "Bra försök! Peka ut tesen ('vi kräver...') och ett värdeladdat ord som 'orimligt'.",
         },
       ],
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Domare slutar efter hot från föräldrar",
+          source: "Nyhetsartikel",
+          paragraphs: [
+            "Tre unga domare i Västby fotbollsförening har slutat under hösten. Alla tre uppger att de har blivit utskällda av föräldrar vid sidlinjen.",
+            "– Jag är sexton år och fick höra att jag förstörde matchen för tioåringar, säger en av dem.",
+            "Föreningen inför nu en regel om att föräldrar ska stå minst fem meter från planen.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "texttyp",
+            prompt: "Edda säger: Domarna slutade för att de fick för lite betalt. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: domarna slutade för att de fick för lite betalt. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "utskällda av föräldrar", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. De slutade för att föräldrar skällde på dem." },
+          },
+          bonusTexttyp(
+            "Nyhetsartikel som vill informera. Drag: neutral ton utan åsikt från skribenten, fakta och siffror (tre domare, fem meter), citat från en källa, det viktigaste först.",
+          ),
+        ],
+      },
       recallText: {
         title: "Rekordmånga tjejer spelar fotboll",
         source: "Nyhetsartikel",
@@ -464,6 +505,33 @@ export const DEL1: PartDefinition = {
             "Bra försök! Lyft fram att det viktigaste (vad, var, när) kommer först och att en källa citeras.",
         },
       ],
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Biblioteket lånar ut tv-spel",
+          source: "Nyhetsartikel",
+          paragraphs: [
+            "Från och med i höst kan låntagare på stadsbiblioteket i Lindhamn låna hem tv-spel, precis som böcker. Hyllan har ett hundratal titlar.",
+            "– Spel berättar historier, och det gör böcker också, säger bibliotekarien Maja Holm.",
+            "Lånetiden är två veckor, och spelen har samma åldersgränser som i butik.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "texttyp",
+            prompt: "Edda säger: Spelen får bara användas på biblioteket. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: spelen får bara användas på biblioteket. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "låna hem tv-spel", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Spelen går att låna hem, precis som böcker." },
+          },
+          bonusTexttyp(
+            "Nyhetsartikel som vill informera. Drag: neutral ton utan åsikt från skribenten, fakta och siffror (ett hundratal titlar, två veckor), citat från en källa (bibliotekarien), det viktigaste först.",
+          ),
+        ],
+      },
       recallText: {
         title: "Låt e-sport bli en riktig idrott",
         source: "Debattartikel",
@@ -654,6 +722,34 @@ export const DEL1: PartDefinition = {
             "Bra försök! Peka på siffrorna (en tredjedel, 300 arter) och på hur texten förklarar samband.",
         },
       ],
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Släck lamporna om natten!",
+          source: "Insändare i lokaltidningen",
+          paragraphs: [
+            "Varför ska gatlyktorna lysa hela natten när ingen är ute? Ljuset stör djur som behöver mörker, och det är ett slöseri med el.",
+            "Fladdermöss och nattfjärilar undviker upplysta platser, och flyttfåglar kan tappa riktningen av starkt ljus.",
+            "Vi kräver att kommunen släcker varannan lykta mellan midnatt och fem!",
+          ],
+          signature: "/ Naturklubben på Åsskolan",
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "texttyp",
+            prompt: "Edda säger: Skribenterna vill att alla lyktor släcks hela natten. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: skribenterna vill att alla lyktor släcks hela natten. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "varannan lykta", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. De vill släcka varannan lykta, och bara mellan midnatt och fem." },
+          },
+          bonusTexttyp(
+            "Insändare/debattartikel som vill påverka. Drag: retorisk fråga i början, värdeladdat ord (slöseri), argument (djuren störs), tes och krav (Vi kräver), avsändare som skriver under.",
+          ),
+        ],
+      },
       recallText: {
         title: "Sluta såga ner vår skog!",
         source: "Insändare",

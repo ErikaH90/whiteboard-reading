@@ -495,6 +495,49 @@ export function swapWithNext(steps: LessonStep[], ids: string[]): LessonStep[] {
   return list;
 }
 
+/**
+ * En text till i elevens eget intresse, när återkallningen i en del inte höll.
+ * Eleven tränar med stöd en gång till innan nästa kapitel.
+ */
+export function bonusSteps(part: number, interest: Interest): LessonStep[] {
+  const source = PARTS.find((p) => p.part === part);
+  const bonus = source?.themes[interest].bonus;
+  if (!source || !bonus) return [];
+  const key = `del${part}_${interest}_extra`;
+  return bonus.tasks.map((task, i) => ({
+    id: `${key}_${i + 1}`,
+    part: source.part,
+    partTitle: `Del ${part}: ${source.title}`,
+    phase: "traning" as const,
+    text: bonus.text,
+    textKey: key,
+    leveled: false,
+    extra: true,
+    bridge: `Vi tar en text till: ${bonus.text.title}`,
+    task,
+  }));
+}
+
+/**
+ * Var eleven fortsätter nästa gång. Samma intresse: där texten hen höll på med
+ * börjar, så att den går att läsa om. Annat intresse: där kapitlet börjar.
+ * Den som var klar, eller aldrig kom förbi starten, börjar från början.
+ */
+export function resumeIndex(
+  steps: LessonStep[],
+  saved: { stepId: string; part: number } | null | undefined,
+): number | null {
+  if (!saved || saved.part < 1 || saved.stepId === "resultat") return null;
+  const at = steps.findIndex((s) => s.id === saved.stepId);
+  if (at < 0) {
+    const start = steps.findIndex((s) => s.part === saved.part);
+    return start > 0 ? start : null;
+  }
+  const key = steps[at].textKey;
+  if (!key) return at;
+  return steps.findIndex((s) => s.textKey === key);
+}
+
 /** Frågan ur minnet kommer efter den andra uppgiften i träningen. */
 export const FLASHBACK_AFTER = 1;
 

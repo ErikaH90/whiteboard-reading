@@ -15,12 +15,13 @@ import {
   maxLevelFor,
   DIAGNOS_MINUTES,
   swapWithNext,
+  bonusSteps,
+  resumeIndex,
   taskName,
   readPart,
   earnedPoints,
   guessableThoughts,
   nextStepIndex,
-  partCategories,
   timeAdvice,
   predictionNote,
   prepareFor,
@@ -50,6 +51,10 @@ import {
   LOCATE_PROMPTS,
   HELPED,
   whyWorthIt,
+  commonMiss,
+  noteChecks,
+  WEAK_FROM,
+  type Weak,
   bestHelp,
   helpReply,
   type HelpId,
@@ -146,7 +151,6 @@ const NO_MARKS: Marks = { phrases: [], good: false };
  * tills det finns extra texter inom samma kapitel och intresse: idag hämtas de
  * från ett annat intresse, och då måste eleven bygga en ny förförståelse.
  */
-const AUTO_EXTRA_TEXT = false;
 /** Så ofta slutdiagnosens klocka räknar, i sekunder. */
 const DIAG_TICK = 5;
 /** Slutmålet: ungefär så lång är en sakprosatext på nationella provet. */
@@ -278,6 +282,18 @@ function compareSelf(checks: { label: string; met: boolean; self?: boolean }[]):
   return differs.self
     ? `Vi såg olika på en sak: ${what}. Du tyckte att det fanns med, men jag hittar det inte än.`
     : `Du var strängare än jag: ${what} har du faktiskt med.`;
+}
+
+/** Det Edda säger när återkallningen inte höll och eleven får en text till före nästa kapitel. */
+const BONUS_SAY =
+  "Återkallningen höll inte hela vägen, och det är inget konstigt. Vi tar en text till tillsammans innan nästa kapitel, så sitter det bättre.";
+const BONUS_SHORT = "Återkallningen höll inte hela vägen. Vi tar en text till tillsammans.";
+
+/** Kravet som oftast har saknats i en förmåga, om det har hänt flera gånger. */
+function mostMissed(weak: Weak, category: QuestionCategory): string | null {
+  const counts = weak[category] ?? {};
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= WEAK_FROM ? top[0] : null;
 }
 
 /** Det Edda säger när eleven får välja mellan två uppgifter. */
@@ -429,7 +445,6 @@ export default function CompleteWhiteboardSystem() {
   const [diagTimes, setDiagTimes] = useState<Record<string, number>>({});
   const [diagRanOut, setDiagRanOut] = useState(false);
   // Delar där eleven redan har fått en extra text för att befästa
-  const [autoExtraParts, setAutoExtraParts] = useState<number[]>([]);
   // Elevens gissning före läsningen, per text
   const [predictions, setPredictions] = useState<Record<string, number>>({});
   // Fel alternativ som eleven har provat i stoppet före läsningen
@@ -494,6 +509,14 @@ export default function CompleteWhiteboardSystem() {
   const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | null>(null);
   // Läskartan öppnad från sidhuvudet, ovanpå det eleven håller på med
   const [mapOpen, setMapOpen] = useState(false);
+  // Felmönster: vilka krav eleven oftast missar, per förmåga. Sparas i lärprofilen.
+  const [weak, setWeak] = useState<Weak>({});
+  // Var eleven är i lektionen, så att hen kan fortsätta där nästa gång
+  const [resume, setResume] = useState<{ stepId: string; part: number } | null>(null);
+  // Kontrollen före nästa kapitel: delar där återkallningen inte höll, och delar där
+  // eleven redan har fått en text till. Den ges en gång per del, aldrig i en slinga.
+  const [recallMissed, setRecallMissed] = useState<number[]>([]);
+  const [bonusDone, setBonusDone] = useState<number[]>([]);
   // Testa dig förbi: eleven gör kapitlets återkallning direkt, utan stöd. Ett försök per
   // kapitel. Ett enda svar som inte håller skickar eleven till kapitlets början.
   const [testPart, setTestPart] = useState<number | null>(null);
@@ -728,6 +751,13 @@ export default function CompleteWhiteboardSystem() {
     }
   }
 
+  /** Edda tar ett kliv fram: har ett krav saknats flera gånger påminner hon om det före skrivuppgiften. */
+  function missReminder(s: LessonStep): string {
+    if (s.task.kind !== "free" || s.phase !== "traning") return "";
+    const miss = commonMiss(weak, s.task.category, criteriaFor(s.task));
+    return miss ? `Förra gången saknades ${miss.toLowerCase()}. Börja gärna där. ` : "";
+  }
+
   /** Det Edda säger innan uppgiften: uppdraget när figuren är ny, och frågan om den ska sägas. */
   function taskIntro(s: LessonStep, previous: LessonStep | undefined): string {
     // Uppdraget och varför: vad eleven ska klara på nationella provet
@@ -753,8 +783,8 @@ export default function CompleteWhiteboardSystem() {
           ? s.task.pick
             ? s.task.pick.prompt
             : s.task.build
-              ? s.task.build.say
-              : `Innan du skriver: ${LOCATE_PROMPTS[s.task.category]}`
+              ? `${missReminder(s)}${s.task.build.say}`
+              : `${missReminder(s)}Innan du skriver: ${LOCATE_PROMPTS[s.task.category]}`
           : "";
     return [mission, why, say].filter(Boolean).join(" ");
   }
@@ -845,6 +875,27 @@ export default function CompleteWhiteboardSystem() {
         }
         lastLeveledLevelRef.current = level;
       }
+    }
+
+    // Platsen i lektionen sparas, så att eleven kan fortsätta här nästa gång
+    if (next.part >= 1 && !next.extra && !next.replay) setResume({ stepId: next.id, part: next.part });
+
+    // Kontrollen före nästa kapitel: Edda säger varför det kommer en text till
+    if (
+      next.phase === "karta" &&
+      !next.extra &&
+      recallMissed.includes(next.part) &&
+      !bonusDone.includes(next.part) &&
+      bonusSteps(next.part, interest ?? "sport").length > 0
+    ) {
+      entries.push({ sender: "teacher", tone: "note", text: BONUS_SHORT });
+      if (audioUnlocked) eddaSpeak(BONUS_SAY);
+    }
+
+    // Felmönster: det eleven oftast har missat står som en kort rad före skrivuppgiften
+    if (next.task.kind === "free" && next.phase === "traning" && !next.task.pick) {
+      const miss = commonMiss(weak, next.task.category, criteriaFor(next.task));
+      if (miss) entries.push({ sender: "teacher", tone: "note", text: `Tänk på: ${miss.toLowerCase()}` });
     }
 
     // Läskartan presenteras första gången: varför kapitlen ser ut som de gör
@@ -1015,6 +1066,8 @@ export default function CompleteWhiteboardSystem() {
       const start = steps.findIndex((s) => s.part === step.part && s.phase === "modellering" && !s.replay);
       setTestPart(null);
       setTestFailed(false);
+      // Testet räknas inte som kapitlets återkallning: den gör eleven på riktigt senare
+      setRecallMissed((parts) => parts.filter((x) => x !== step.part));
       enterStep(
         Math.max(start, 0),
         steps,
@@ -1022,20 +1075,20 @@ export default function CompleteWhiteboardSystem() {
       );
       return;
     }
-    // Mycket läsning på rätt nivå: den som inte har nått utvecklad nivå i delen
-    // får en text till innan nästa del, hämtad från ett annat intresse.
-    if (AUTO_EXTRA_TEXT && task.kind === "map" && !step.extra && !autoExtraParts.includes(step.part)) {
-      const weakest = partCategories(step.part, interest ?? "sport").sort(
-        (a, b) => readingMap[a] - readingMap[b],
-      )[0];
-      if (weakest && readingMap[weakest] < 2) {
-        setAutoExtraParts((parts) => [...parts, step.part]);
-        handleExtraPractice(
-          weakest,
-          "Innan nästa del läser du en text till på din nivå, så att det här sitter.",
-        );
-        return;
-      }
+    // Kontrollen före nästa kapitel: höll inte återkallningen tar Edda ett kliv fram,
+    // och eleven tränar en text till med stöd. Sedan går hen vidare, hur det än gick.
+    if (needBonus) {
+      const added = {
+        at: stepIndex + 1,
+        steps: [
+          ...bonusSteps(step.part, interest ?? "sport"),
+          { ...step, extra: true, id: `${step.id}_efter_extra` },
+        ],
+      };
+      setBonusDone((parts) => [...parts, step.part]);
+      setExtras((e) => [...e, added]);
+      enterStep(stepIndex + 1, withExtras(steps, [added]), "Den här tar vi tillsammans. Sedan går du vidare.");
+      return;
     }
     const { index, skipped } = nextStepIndex(steps, stepIndex, profile);
     // Testa dig förbi: alla svar höll, och eleven är framme vid kartan
@@ -1138,6 +1191,10 @@ export default function CompleteWhiteboardSystem() {
   function registerOutcome(category: QuestionCategory, outcome: Outcome): string | null {
     // Testa dig förbi: varje svar måste hålla
     if (testPart === step.part && outcome === "wrong") setTestFailed(true);
+    // Kontrollen före nästa kapitel: höll återkallningen?
+    if (step.phase === "aterkallning" && outcome === "wrong" && !recallMissed.includes(step.part)) {
+      setRecallMissed((parts) => [...parts, step.part]);
+    }
     if (!affectsLevel(step.phase)) return null;
     const compared = comparedToLast(lastOutcomes[category], outcome);
     setLastOutcomes((o) => ({ ...o, [category]: outcome }));
@@ -1178,9 +1235,18 @@ export default function CompleteWhiteboardSystem() {
       setLongestText(saved.longestText);
     }
     setHelped(saved.helped);
+    setWeak(saved.weak);
+    setResume(saved.resume);
+    const list = buildSteps(id);
+    // Fortsätt där du var: den som var mitt i lektionen slipper börja om
+    const back = resumeIndex(list, saved.resume);
+    if (back !== null) {
+      enterStep(back, list, "Välkommen tillbaka! Vi fortsätter där du var.");
+      eddaSpeak(`Välkommen tillbaka! Du var i kapitel ${list[back].part}. Vi fortsätter där.`);
+      return;
+    }
     // Kroken: eleven börjar direkt med en kort text om sitt intresse och en första
     // uppgift. Kartan, kapitlen och figurerna förklaras först när eleven har lyckats med något.
-    const list = buildSteps(id);
     enterStep(1, list);
     // Valet är ett klick, så ljudet får starta här
     const hook = list[1].task;
@@ -1940,6 +2006,8 @@ export default function CompleteWhiteboardSystem() {
         : undefined;
     // Edda säger sin kommentar. På tavlan står bara bocklistan.
     // Först jämför hon med elevens egen bedömning, om eleven har gjort en.
+    // Felmönstret följer med: det som saknas räknas upp, det som finns med räknas ner
+    if (checks) setWeak((w) => noteChecks(w, task.category, checks));
     const say = [checks && own ? compareSelf(checks) : "", ev?.boardFeedback || task.fallbackFeedback]
       .filter(Boolean)
       .join(" ");
@@ -2138,8 +2206,8 @@ export default function CompleteWhiteboardSystem() {
   // Lärprofilen sparas i webbläsaren efter varje ändring, när eleven har kommit igång
   useEffect(() => {
     if (!interest) return;
-    saveProfile({ interest, levels: profile, map: readingMap, lastOutcomes, longestText, helped });
-  }, [interest, profile, readingMap, lastOutcomes, longestText, helped]);
+    saveProfile({ interest, levels: profile, map: readingMap, lastOutcomes, longestText, helped, weak, resume });
+  }, [interest, profile, readingMap, lastOutcomes, longestText, helped, weak, resume]);
 
   /** Eleven börjar om med tom lärprofil. Lektionen fortsätter där den är. */
   function handleResetProfile() {
@@ -2149,6 +2217,7 @@ export default function CompleteWhiteboardSystem() {
     setLastOutcomes({});
     setLongestText(0);
     setHelped({});
+    setWeak({});
     setMapTips({});
     setSelectedCategory(null);
   }
@@ -2239,6 +2308,13 @@ export default function CompleteWhiteboardSystem() {
     // Från sidhuvudet går det att välja mer träning medan eleven tränar, aldrig mitt i ett prov
     (task.kind === "map" || task.kind === "result" || (mapOpen && step.phase === "traning")) &&
     (partFor(selectedCategory)?.part ?? 99) <= step.part;
+  // Kontrollen före nästa kapitel: återkallningen höll inte, och eleven har inte fått sin text till
+  const needBonus =
+    task.kind === "map" &&
+    !step.extra &&
+    recallMissed.includes(step.part) &&
+    !bonusDone.includes(step.part) &&
+    bonusSteps(step.part, interest ?? "sport").length > 0;
   // Testa dig förbi går att välja för kapitlet eleven är i, före återkallningen, en gång
   const canTestOut =
     mapOpen &&
@@ -2352,6 +2428,12 @@ export default function CompleteWhiteboardSystem() {
               {(readingMap[selectedCategory] < 3 && mapTips[selectedCategory]) ||
                 defaultTip(readingMap[selectedCategory])}
             </p>
+            {/* Felmönster: det krav som oftast har saknats i elevens svar */}
+            {mostMissed(weak, selectedCategory) && (
+              <p className="text-sm text-zinc-500">
+                Det som oftast har saknats: {mostMissed(weak, selectedCategory)!.toLowerCase()}.
+              </p>
+            )}
           </EddaSays>
           {canTrainMore && (
             <div className="mt-3 flex justify-center">
@@ -3174,7 +3256,13 @@ export default function CompleteWhiteboardSystem() {
                     {mapPanel}
                     <div className="flex justify-end border-t border-zinc-200 pt-5">
                       <button onClick={handleProceedToNextStep} className={PRIMARY}>
-                        {step.part === 0 ? "Börja kapitel 1" : step.part < PARTS.length ? "Nästa del" : "Gå vidare"}
+                        {needBonus
+                          ? "En text till"
+                          : step.part === 0
+                            ? "Börja kapitel 1"
+                            : step.part < PARTS.length
+                              ? "Nästa del"
+                              : "Gå vidare"}
                       </button>
                     </div>
                   </>

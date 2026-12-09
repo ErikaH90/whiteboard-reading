@@ -49,3 +49,21 @@ describe("sparar vad eleven säger hjälper", () => {
     expect(parseProfile("{}").helped).toEqual({});
   });
 });
+
+describe("sparar felmönster och platsen i lektionen", () => {
+  it("läser bara rimliga felmönster", () => {
+    const saved = parseProfile(
+      JSON.stringify({ weak: { resonera: { Belägg: 3, Konstigt: -2, X: "a" }, okänd: { A: 1 } } }),
+    );
+    expect(saved.weak).toEqual({ resonera: { Belägg: 3 } });
+  });
+
+  it("läser platsen i lektionen, men inte trasiga värden", () => {
+    expect(parseProfile(JSON.stringify({ resume: { stepId: "del2_sport_trana_1", part: 2 } })).resume).toEqual({
+      stepId: "del2_sport_trana_1",
+      part: 2,
+    });
+    expect(parseProfile(JSON.stringify({ resume: { stepId: "<script>", part: 2 } })).resume).toBeNull();
+    expect(parseProfile("{}").resume).toBeNull();
+  });
+});

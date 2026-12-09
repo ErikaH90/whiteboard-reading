@@ -362,6 +362,37 @@ export const DEL4: PartDefinition = {
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Betyg i idrott – rättvist?",
+          source: "Informerande artikel",
+          paragraphs: [
+            "I ämnet idrott och hälsa får eleverna betyg, precis som i matematik och svenska. Betyget ska visa kunskaper, inte hur vältränad man är.",
+            "De som försvarar betyget menar att ämnet tas på allvar och att eleverna lär sig om hälsa, säkerhet och rörelse.",
+            "Kritiker menar att elever som idrottar på fritiden får ett försprång, och att betyget kan göra att ovana elever tycker ännu sämre om ämnet.",
+            "Några lärare löser det genom att bedöma hur eleven utvecklas och förklarar sina val, inte vem som springer fortast.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "resonera",
+            prompt: "Edda säger: Alla i texten vill ha kvar betyget som det är. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: alla i texten vill ha kvar betyget som det är. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "får ett försprång", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Kritikerna menar att betyget kan slå fel." },
+          },
+          reasoningTask(
+            "Borde idrott och hälsa ha betyg?",
+            "ämnet tas på allvar, eleverna lär sig om hälsa och säkerhet, elever som idrottar på fritiden får försprång, ovana elever kan tycka sämre om ämnet, lärare som bedömer utveckling",
+            true,
+            { text: "Börja med ditt påstående. Hämta sedan ett belägg, till exempel vad kritikerna säger, och förklara vad det leder till.", highlight: "får ett försprång" },
+          ),
+        ],
+      },
       recallText: {
         title: "Mer idrott i skolan?",
         source: "Informerande artikel",
@@ -570,6 +601,37 @@ export const DEL4: PartDefinition = {
           board: "Rätt läsare till varje fråga.",
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
+      },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Ska åldersgränserna på spel bli lag?",
+          source: "Informerande artikel",
+          paragraphs: [
+            "Datorspel har åldersmärkning, till exempel 12, 16 eller 18 år. Märkningen är en rekommendation och ingen lag.",
+            "De som vill ha hårdare regler menar att vissa spel innehåller våld som yngre barn inte är redo för, och att föräldrar har svårt att hålla koll.",
+            "De som är emot menar att barn mognar olika och att föräldrar känner sina barn bäst. De påpekar också att en regel är svår att kontrollera när spel köps på nätet.",
+            "Många är i stället överens om att vuxna behöver veta mer om vad spelen innehåller.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "resonera",
+            prompt: "Edda säger: Åldersmärkningen på spel är en lag. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: åldersmärkningen på spel är en lag. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "ingen lag", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Märkningen är en rekommendation och ingen lag." },
+          },
+          reasoningTask(
+            "Borde åldersgränserna på spel bli lag?",
+            "våld som yngre barn inte är redo för, föräldrar har svårt att hålla koll, barn mognar olika, föräldrar känner sina barn bäst, svårt att kontrollera köp på nätet",
+            true,
+            { text: "Börja med ditt påstående. Hämta sedan ett belägg från den sida du håller med, och förklara vad det leder till.", highlight: "barn mognar olika" },
+          ),
+        ],
       },
       recallText: {
         title: "Datorspel på lektionerna",
@@ -780,6 +842,37 @@ export const DEL4: PartDefinition = {
           board: "Rätt läsare till varje fråga.",
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
+      },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Ska allemansrätten begränsas?",
+          source: "Informerande artikel",
+          paragraphs: [
+            "I Sverige får alla vistas i naturen, även på mark som någon annan äger. Det kallas allemansrätten.",
+            "Den gör att alla kan plocka bär, tälta en natt och vandra fritt, oavsett om man äger mark eller inte.",
+            "Men på populära platser sliter många besökare på naturen. Markägare berättar om skräp, eldar på fel ställen och störda djur.",
+            "Vissa vill därför begränsa rätten på de mest besökta platserna, medan andra tycker att bättre information räcker.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "resonera",
+            prompt: "Edda säger: I Sverige får man bara vara på sin egen mark. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: i Sverige får man bara vara på sin egen mark. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "mark som någon annan äger", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Alla får vistas i naturen, också på andras mark." },
+          },
+          reasoningTask(
+            "Borde allemansrätten begränsas på de mest besökta platserna?",
+            "alla kan plocka bär och tälta oavsett om man äger mark, besökare sliter på naturen, skräp och eldar på fel ställen, störda djur, bättre information som alternativ",
+            true,
+            { text: "Börja med ditt påstående. Hämta sedan ett belägg, till exempel vad markägarna berättar, och förklara vad det leder till.", highlight: "sliter många besökare på naturen" },
+          ),
+        ],
       },
       recallText: {
         title: "Vindkraft i skogen – för eller emot?",

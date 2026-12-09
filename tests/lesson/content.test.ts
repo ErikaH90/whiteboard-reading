@@ -3,6 +3,8 @@ import { criteriaFor } from "../../app/lesson/criteria";
 import {
   INTERESTS,
   PARTS,
+  bonusSteps,
+  resumeIndex,
   swapWithNext,
   taskName,
   readPart,
@@ -50,6 +52,9 @@ describe("markeringar och ledtrådar", () => {
     },
   );
 });
+
+const partCategoriesOf = (part: number, interest: (typeof INTERESTS)[number]["id"]) =>
+  PARTS.find((p) => p.part === part)!.themes[interest].practice.flatMap((t) => ("category" in t ? [t.category] : []));
 
 describe("faser utan stöd", () => {
   const supportFree = allSteps.filter(
@@ -676,5 +681,70 @@ describe("starten fångar eleven: kroken, kartan och en egen första text", () =
     const { existsSync } = await import("node:fs");
     const images = allSteps.map((s) => s.text?.image?.src).filter((x): x is string => !!x);
     for (const src of new Set(images)) expect(existsSync(`public${src}`), src).toBe(true);
+  });
+});
+
+describe("kontrollen före nästa kapitel: en text till i elevens eget intresse", () => {
+  const all = INTERESTS.flatMap((i) => [1, 2, 3, 4].map((part) => ({ interest: i.id, part, steps: bonusSteps(part, i.id) })));
+
+  it("finns för varje del och intresse, med en klickuppgift och en skrivuppgift med stöd", () => {
+    expect(all).toHaveLength(12);
+    for (const { part, interest, steps } of all) {
+      expect(steps.map((s) => s.task.kind), `del ${part} ${interest}`).toEqual(["click", "free"]);
+      for (const s of steps) {
+        expect(s.phase).toBe("traning");
+        expect(s.extra).toBe(true);
+        expect(s.bridge).toContain(s.text!.title);
+      }
+      // Skrivuppgiften tränar delens förmåga, med ledtråd
+      const free = steps[1].task;
+      if (free.kind !== "free") throw new Error("fel uppgiftstyp");
+      expect(partCategoriesOf(part, interest)).toContain(free.category);
+      expect(free.hint?.text.length).toBeGreaterThan(10);
+      if (free.hint?.highlight) expect(inBaseText(steps[1].text, free.hint.highlight), free.hint.highlight).toBe(true);
+    }
+  });
+
+  it("har ett bevis som står i exakt en mening i varje klickuppgift", () => {
+    for (const { steps } of all) {
+      const task = steps[0].task;
+      if (task.kind !== "click") throw new Error("fel uppgiftstyp");
+      const sentences = steps[0].text!.paragraphs.flatMap(sentencesOf);
+      for (const item of task.items) {
+        expect(sentences.filter((x) => x.includes(item.phrase)), item.phrase).toHaveLength(1);
+      }
+      expect(sentences.length).toBeGreaterThan(task.items.length);
+    }
+  });
+
+  it("använder texter som eleven inte har läst tidigare i lektionen", () => {
+    const used = new Set(allSteps.map((s) => s.text?.title).filter(Boolean));
+    const titles = all.map((x) => x.steps[0].text!.title);
+    expect(new Set(titles).size).toBe(12);
+    for (const t of titles) expect(used.has(t), t).toBe(false);
+  });
+});
+
+describe("fortsätt där du var", () => {
+  const steps = buildSteps("sport");
+
+  it("börjar från början för den som är ny, var klar eller aldrig kom förbi starten", () => {
+    expect(resumeIndex(steps, null)).toBeNull();
+    expect(resumeIndex(steps, { stepId: "resultat", part: 5 })).toBeNull();
+    expect(resumeIndex(steps, { stepId: "start_karta", part: 0 })).toBeNull();
+  });
+
+  it("fortsätter där texten eleven höll på med börjar", () => {
+    const mid = steps.filter((s) => s.part === 2 && s.phase === "traning")[3];
+    const back = resumeIndex(steps, { stepId: mid.id, part: 2 })!;
+    expect(steps[back].textKey).toBe(mid.textKey);
+    expect(steps[back - 1].textKey).not.toBe(mid.textKey);
+  });
+
+  it("fortsätter där kapitlet börjar om eleven byter intresse", () => {
+    const other = buildSteps("natur").find((s) => s.part === 3 && s.phase === "aterkallning")!;
+    const back = resumeIndex(steps, { stepId: other.id, part: 3 })!;
+    expect(steps[back].part).toBe(3);
+    expect(steps[back - 1].part).toBe(2);
   });
 });

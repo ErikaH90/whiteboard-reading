@@ -321,6 +321,11 @@ export type ThemeContent = {
    * förvarning mitt i träningen och besvaras utan stöd på träningstexten.
    */
   flashback?: ChoiceTask;
+  /**
+   * En text till, i elevens eget intresse. Används när återkallningen inte höll:
+   * då tar Edda ett kliv fram och eleven tränar en gång till med stöd innan nästa kapitel.
+   */
+  bonus?: { text: ReadingText; tasks: (ClickTask | FreeTask)[] };
   /** En andra fråga ur minnet, från en ännu äldre del. Kommer sist i träningen. */
   flashback2?: ChoiceTask;
   /** Kombinera strategier: först hitta på raderna, sedan tolka mellan raderna. */

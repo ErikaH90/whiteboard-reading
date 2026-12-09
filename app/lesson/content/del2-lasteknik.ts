@@ -339,6 +339,39 @@ export const DEL2: PartDefinition = {
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Sista simmaren",
+          source: "Reportage",
+          paragraphs: [
+            "Klockan visar redan fyra minuter när Leo, 14, vänder vid kanten för sista gången. De andra simmarna har klättrat upp ur bassängen.",
+            "Ingen går hem. Lagkamraterna ställer sig längs kanten och börjar klappa i takt.",
+            "När Leo slår handen i kaklet tittar han inte på tavlan. Han tittar upp mot läktaren, där hans pappa står med båda armarna i luften.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "pa_raderna",
+            prompt: "Edda säger: De andra gick och bytte om medan Leo simmade klart. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: de andra gick och bytte om medan Leo simmade klart. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "Ingen går hem", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Ingen gick hem. De stannade och klappade." },
+          },
+          {
+            kind: "free",
+            category: "mellan_raderna",
+            prompt: "Vad kan man förstå om vad loppet betydde för Leo och för laget? Stöd din slutsats med ledtrådar ur texten.",
+            placeholder: "Jag drar slutsatsen att ... eftersom det står att ...",
+            rubric: "Eleven drar slutsatsen att det viktiga var att fullfölja, inte tiden, och att laget och pappan stöttade honom. Ledtrådar: ingen går hem, lagkamraterna klappar i takt, Leo tittar inte på tavlan utan på pappan, pappan har armarna i luften.",
+            hint: { text: "Vad tittar Leo på när han är i mål, och vad tittar han inte på?", highlight: "tittar han inte på tavlan" },
+            fallbackFeedback: "Leta efter vad Leo och de andra GÖR. Vad säger det om vad som var viktigt?",
+          },
+        ],
+      },
       recallText: {
         title: "Loppet i regnet",
         source: "Reportage",
@@ -550,6 +583,39 @@ export const DEL2: PartDefinition = {
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
       },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Försök nummer 313",
+          source: "Reportage",
+          paragraphs: [
+            "Rummet är mörkt, förutom skärmen. Tindra, 15, har spelat samma bana 312 gånger den här månaden. Hon har räknat.",
+            "I kväll sänder hon försöket direkt. Fyrtio personer tittar, och i chatten skriver hennes lillebror hejarop med stora bokstäver.",
+            "När tiden stannar på ett nytt personbästa sitter hon alldeles stilla. Sedan lägger hon ifrån sig kontrollen och torkar händerna på byxorna.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "pa_raderna",
+            prompt: "Edda säger: Ingen tittade när Tindra spelade. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: ingen tittade när Tindra spelade. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "Fyrtio personer tittar", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Fyrtio personer tittade, och hennes lillebror hejade." },
+          },
+          {
+            kind: "free",
+            category: "mellan_raderna",
+            prompt: "Vad kan man förstå om hur Tindra kände sig under försöket? Stöd din slutsats med ledtrådar ur texten.",
+            placeholder: "Jag drar slutsatsen att ... eftersom det står att ...",
+            rubric: "Eleven drar slutsatsen att Tindra var nervös/spänd och att det betydde mycket för henne efter lång kamp. Ledtrådar: 312 försök som hon har räknat, hon sitter alldeles stilla, hon torkar händerna på byxorna (svettiga händer), hon sänder direkt inför publik.",
+            hint: { text: "Varför torkar man händerna på byxorna?", highlight: "torkar händerna på byxorna" },
+            fallbackFeedback: "Leta efter vad Tindra GÖR efteråt. Vad säger det om hur det kändes?",
+          },
+        ],
+      },
       recallText: {
         title: "Natten före releasen",
         source: "Reportage",
@@ -758,6 +824,39 @@ export const DEL2: PartDefinition = {
           board: "Rätt läsare till varje fråga.",
           say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
         },
+      },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Morgonen vid fågeltornet",
+          source: "Reportage",
+          paragraphs: [
+            "Det är fortfarande mörkt när Sam, 13, cyklar ut till sjön. I ryggsäcken ligger en kikare som han har fått låna av sin morfar.",
+            "I tornet står redan fem vuxna. Ingen säger något, men en kvinna flyttar sig så att Sam får plats vid räcket.",
+            "När tranorna lyfter glömmer Sam bort kikaren. Han står bara med öppen mun tills den sista fågeln har försvunnit bakom skogen.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "pa_raderna",
+            prompt: "Edda säger: Sam var ensam i tornet. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: sam var ensam i tornet. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "fem vuxna", kind: "Beviset" }, ],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Det stod redan fem vuxna i tornet." },
+          },
+          {
+            kind: "free",
+            category: "mellan_raderna",
+            prompt: "Vad kan man förstå om vad Sam kände när tranorna lyfte? Stöd din slutsats med ledtrådar ur texten.",
+            placeholder: "Jag drar slutsatsen att ... eftersom det står att ...",
+            rubric: "Eleven drar slutsatsen att Sam blev förundrad/överväldigad och att det var viktigt för honom. Ledtrådar: han glömmer kikaren, står med öppen mun, står kvar tills sista fågeln försvunnit, cyklade ut i mörkret.",
+            hint: { text: "Sam hade med sig en kikare. Vad händer med den när tranorna lyfter?", highlight: "glömmer Sam bort kikaren" },
+            fallbackFeedback: "Leta efter vad Sam GÖR när tranorna lyfter. Vad säger det om vad han känner?",
+          },
+        ],
       },
       recallText: {
         title: "Igelkotten i trädgården",
