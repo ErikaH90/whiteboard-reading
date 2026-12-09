@@ -144,3 +144,21 @@ export function levelUpMessage(category: QuestionCategory, level: MapLevel): str
       return `Nytt på kartan: nu kan du ${CAN_DO[category]} säkert, helt själv.`;
   }
 }
+
+/**
+ * Det eleven redan har visat, sagt i en mening. Edda börjar med det när eleven
+ * kommer tillbaka, så att hen möts av vad hen kan och inte av vad som återstår.
+ */
+export function recapOf(map: ReadingMap): string | null {
+  const best = [...MAP_CATEGORIES].sort((a, b) => map[b] - map[a])[0];
+  switch (map[best]) {
+    case 0:
+      return null;
+    case 1:
+      return `Sist visade du grunden i att ${CAN_DO[best]}.`;
+    case 2:
+      return `Sist klarade du att ${CAN_DO[best]} på egen hand.`;
+    case 3:
+      return `Sist klarade du att ${CAN_DO[best]} säkert, helt själv.`;
+  }
+}

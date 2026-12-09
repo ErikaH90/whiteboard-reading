@@ -1,9 +1,11 @@
+import { STRATEGY } from "../../app/lesson/figures";
 import { describe, expect, it } from "vitest";
 import { criteriaFor } from "../../app/lesson/criteria";
 import {
   INTERESTS,
   PARTS,
   returnSteps,
+  shuffled,
   bonusSteps,
   resumeIndex,
   swapWithNext,
@@ -750,30 +752,40 @@ describe("fortsätt där du var", () => {
   });
 });
 
-describe("fördelad inlärning: frågor från förra gången vid ett nytt besök", () => {
+describe("återkomsten: låg tröskel, en snabb vinst och förra kapitlets strategi ur minnet", () => {
   const steps = buildSteps("sport");
   const at = (pred: (s: LessonStep) => boolean) => steps.findIndex(pred);
+  const warmup = (back: number) => returnSteps(steps, back, "sport", STRATEGY);
 
-  it("frågar om de två senast avklarade kapitlen, det senaste först", () => {
-    const back = at((s) => s.part === 3 && s.phase === "traning");
-    const q = returnSteps(steps, back);
-    expect(q.map((s) => s.task)).toEqual([PARTS[1].strategyRecall, PARTS[0].strategyRecall]);
+  it("börjar med läskartan och låter sedan eleven ordna stegen från förra kapitlet", () => {
+    const q = warmup(at((s) => s.part === 3 && s.phase === "traning"));
+    expect(q.map((s) => s.task.kind)).toEqual(["map", "order"]);
+    const order = q[1].task;
+    if (order.kind !== "order") throw new Error("fel uppgiftstyp");
+    // Kapitel 2 slutar med att läsa mellan raderna
+    expect(order.steps).toEqual(STRATEGY.mellan_raderna);
     for (const s of q) {
-      expect(s.phase).toBe("repetition");
-      expect(s.text).toBeNull();
       expect(s.extra).toBe(true);
+      expect(s.text).toBeNull();
     }
   });
 
-  it("frågar om det pågående kapitlet för den som är mitt i sitt första, efter genomgången", () => {
-    expect(returnSteps(steps, at((s) => s.part === 1 && s.phase === "modellering"))).toEqual([]);
-    const q = returnSteps(steps, at((s) => s.part === 1 && s.phase === "traning"));
-    expect(q.map((s) => s.task)).toEqual([PARTS[0].strategyRecall]);
+  it("kräver aldrig att eleven skriver något vid återkomsten", () => {
+    for (const s of steps.filter((x) => x.part >= 1)) {
+      for (const w of warmup(steps.indexOf(s))) expect(w.task.kind, s.id).not.toBe("free");
+    }
   });
 
-  it("ställer inte samma fråga två gånger när lektionen ändå börjar med den", () => {
-    const back = at((s) => s.part === 3 && s.phase === "repetition" && !s.text);
-    expect(steps[back].task).toBe(PARTS[0].strategyRecall);
-    expect(returnSteps(steps, back).map((s) => s.task)).toEqual([PARTS[1].strategyRecall]);
+  it("ger bara kartan till den som inte har hunnit förbi genomgången i sitt första kapitel", () => {
+    expect(warmup(at((s) => s.part === 1 && s.phase === "modellering")).map((s) => s.task.kind)).toEqual(["map"]);
+    const later = warmup(at((s) => s.part === 1 && s.phase === "traning"));
+    expect(later.map((s) => s.task.kind)).toEqual(["map", "order"]);
+  });
+
+  it("visar aldrig stegen i rätt ordning från början", () => {
+    for (const list of Object.values(STRATEGY)) {
+      expect(shuffled(list)).not.toEqual(list);
+      expect([...shuffled(list)].sort()).toEqual([...list].sort());
+    }
   });
 });

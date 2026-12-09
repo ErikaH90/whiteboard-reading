@@ -211,6 +211,19 @@ export type WhichTask = {
   done: { board: string; say: string };
 };
 
+/**
+ * Ordna stegen: stegen i en strategi står i fel ordning, och eleven klickar
+ * dem i rätt ordning. En snabb vinst som ändå plockar fram strategin ur minnet.
+ */
+export type OrderTask = {
+  kind: "order";
+  prompt: string;
+  say: string;
+  /** Stegen i rätt ordning. */
+  steps: string[];
+  done: { board: string; say: string };
+};
+
 export type FreeTask = {
   kind: "free";
   category: QuestionCategory;
@@ -290,6 +303,7 @@ export type Task =
   | SortTask
   | PredictTask
   | WhichTask
+  | OrderTask
   | FreeTask
   | ThinkAloudTask
   | InterestTask

@@ -547,32 +547,60 @@ export function resumeIndex(
 /** Så lång paus räknas som ett nytt besök: fyra timmar. */
 export const RETURN_AFTER_MS = 4 * 60 * 60 * 1000;
 
+/** Frågan i ordna stegen: läsfiguren gör det lättare att minnas vilket sätt att läsa det gäller. */
+const ORDER_PROMPT: Record<QuestionCategory, string> = {
+  texttyp: "Hur läser Journalisten?",
+  pa_raderna: "Hur läser Detektiven?",
+  mellan_raderna: "Hur läser Pusslaren?",
+  sammanfatta: "Hur sammanfattar Analytikern?",
+  resonera: "Hur resonerar Analytikern?",
+};
+
+/** Stegen i den ordning de visas: aldrig i rätt ordning från början. */
+export function shuffled(steps: string[]): string[] {
+  const sorted = [...steps].sort((x, y) => x.localeCompare(y, "sv"));
+  const same = sorted.every((x, i) => x === steps[i]);
+  return same ? [...steps].reverse() : sorted;
+}
+
 /**
- * Frågorna Edda börjar med vid ett nytt besök: strategin ur minnet för de två
- * senast avklarade kapitlen. Den som är mitt i sitt första kapitel får frågan
- * om det kapitlet, om genomgången är gjord. Frågan som ändå står på tur i
- * lektionen ställs inte två gånger.
+ * Återkomsten har låg tröskel: först läskartan med det eleven redan har visat,
+ * sedan en snabb vinst där stegen i en strategi från förra kapitlet ordnas.
+ * Den som är mitt i sitt första kapitel ordnar det kapitlets steg, om
+ * genomgången är gjord. Sedan fortsätter lektionen där eleven var.
  */
-export function returnSteps(steps: LessonStep[], back: number): LessonStep[] {
+export function returnSteps(
+  steps: LessonStep[],
+  back: number,
+  interest: Interest,
+  strategy: Record<QuestionCategory, string[]>,
+): LessonStep[] {
   const at = steps[back];
   if (!at || at.part < 1) return [];
-  const done = PARTS.filter((p) => p.part < at.part).slice(-2).reverse();
+  const base = { part: at.part, partTitle: at.partTitle, text: null, textKey: null, leveled: false, extra: true };
+  const out: LessonStep[] = [{ ...base, id: "tillbaka_karta", phase: "karta", task: { kind: "map" } }];
+  const last = PARTS.filter((p) => p.part < at.part).at(-1);
   const current = PARTS.find((p) => p.part === at.part);
-  const pool =
-    done.length > 0 ? done : current && at.phase !== "modellering" && at.phase !== "repetition" ? [current] : [];
-  return pool
-    .filter((p) => p.strategyRecall !== at.task)
-    .map((p) => ({
-      id: `tillbaka_del${p.part}`,
-      part: at.part,
-      partTitle: at.partTitle,
-      phase: "repetition" as const,
-      text: null,
-      textKey: null,
-      leveled: false,
-      extra: true,
-      task: p.strategyRecall,
-    }));
+  const source = last ?? (at.phase !== "modellering" && at.phase !== "repetition" ? current : undefined);
+  const category = source ? partCategories(source.part, interest).at(-1) : undefined;
+  if (source && category) {
+    out.push({
+      ...base,
+      id: `tillbaka_del${source.part}`,
+      phase: "repetition",
+      task: {
+        kind: "order",
+        prompt: `${ORDER_PROMPT[category]} Klicka stegen i rätt ordning.`,
+        say: `En snabb sak innan vi fortsätter. ${ORDER_PROMPT[category]} Klicka stegen i rätt ordning.`,
+        steps: strategy[category],
+        done: {
+          board: "Rätt ordning. Det satt kvar.",
+          say: "Rätt ordning. Det satt kvar sedan sist, och nu sitter det ännu bättre.",
+        },
+      },
+    });
+  }
+  return out;
 }
 
 /** Frågan ur minnet kommer efter den andra uppgiften i träningen. */

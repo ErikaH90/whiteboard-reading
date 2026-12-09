@@ -18,6 +18,7 @@ import {
   bonusSteps,
   resumeIndex,
   returnSteps,
+  shuffled,
   RETURN_AFTER_MS,
   taskName,
   readPart,
@@ -86,6 +87,7 @@ import {
   levelUpMessage,
   record,
   type Quality,
+  recapOf,
 } from "./lesson/progress";
 import { DIAGNOS_TEXT } from "./lesson/content/diagnos";
 import { MAP_INTRO, MAP_INTRO_SHORT } from "./lesson/content/start";
@@ -466,6 +468,9 @@ export default function CompleteWhiteboardSystem() {
   const [helped, setHelped] = useState<Helped>({});
   const [helpAskedParts, setHelpAskedParts] = useState<number[]>([]);
   const [helpNote, setHelpNote] = useState<string | null>(null);
+  // Ordna stegen: hur många steg som ligger på plats, och steget eleven nyss klickade fel på
+  const [orderPlaced, setOrderPlaced] = useState(0);
+  const [orderWrong, setOrderWrong] = useState<string | null>(null);
   // Vilken läsare behövs? Frågan som står på tur, och figurerna eleven har provat på den
   const [whichAt, setWhichAt] = useState(0);
   const [whichTried, setWhichTried] = useState<string[]>([]);
@@ -780,7 +785,8 @@ export default function CompleteWhiteboardSystem() {
       s.task.kind === "click" ||
       s.task.kind === "sort" ||
       s.task.kind === "predict" ||
-      s.task.kind === "which"
+      s.task.kind === "which" ||
+      s.task.kind === "order"
         ? s.task.say
         : s.task.kind === "free" && s.phase === "traning" && s.text
           ? s.task.pick
@@ -815,6 +821,8 @@ export default function CompleteWhiteboardSystem() {
     setSelfCheck(null);
     setWhichAt(0);
     setWhichTried([]);
+    setOrderPlaced(0);
+    setOrderWrong(null);
     setPredictPick(null);
     setWhyPending(null);
     setStruggled(false);
@@ -1244,18 +1252,16 @@ export default function CompleteWhiteboardSystem() {
     // Fortsätt där du var: den som var mitt i lektionen slipper börja om
     const back = resumeIndex(list, saved.resume);
     if (back !== null) {
-      // Fördelad inlärning: efter en paus börjar Edda med frågor om förra gången
-      const pause = pauseSince(saved.lastSeen);
-      const questions = pause >= RETURN_AFTER_MS ? returnSteps(list, back) : [];
-      if (questions.length > 0) {
-        const added = { at: back, steps: questions };
+      // Återkomsten har låg tröskel: först det eleven redan har visat, sedan en snabb
+      // vinst som också plockar fram förra kapitlets strategi ur minnet.
+      const warmup = pauseSince(saved.lastSeen) >= RETURN_AFTER_MS ? returnSteps(list, back, id, STRATEGY) : [];
+      if (warmup.length > 0) {
+        const recap = recapOf(saved.map) ?? "Du har redan kommit igång.";
+        const where = `Du är i kapitel ${list[back].part} av ${PARTS.length}.`;
+        const added = { at: back, steps: warmup };
         setExtras([added]);
-        enterStep(back, withExtras(list, [added]), "Välkommen tillbaka! Först det du minns från förra gången.");
-        eddaSpeak(
-          `Välkommen tillbaka! Innan vi fortsätter i kapitel ${list[back].part} får du ${
-            questions.length === 1 ? "en fråga" : "två frågor"
-          } om det du gjorde förra gången. Det du plockar fram ur minnet efter en paus fastnar bättre.`,
-        );
+        enterStep(back, withExtras(list, [added]), `Välkommen tillbaka! ${recap} ${where}`);
+        eddaSpeak(`Välkommen tillbaka! ${recap} ${where}`);
         return;
       }
       enterStep(back, list, "Välkommen tillbaka! Vi fortsätter där du var.");
@@ -1446,6 +1452,21 @@ export default function CompleteWhiteboardSystem() {
     }
     setPickTried([]);
     finishPick(pickFound);
+  }
+
+  /** Ordna stegen: eleven klickar strategins steg i rätt ordning. */
+  function handleOrder(stepText: string) {
+    if (task.kind !== "order" || boardStage !== "active_task") return;
+    if (stepText !== task.steps[orderPlaced]) {
+      setOrderWrong(stepText);
+      return;
+    }
+    setOrderWrong(null);
+    setOrderPlaced(orderPlaced + 1);
+    if (orderPlaced + 1 < task.steps.length) return;
+    const reply = eddaReply({ tone: "feedback", ok: true, text: task.done.board }, task.done.say);
+    setBoardHistory((prev) => [...promptOnly(prev), reply]);
+    setBoardStage("showing_feedback");
   }
 
   /** Vilken läsare behövs? Eleven väljer figuren som ska svara på frågan. */
@@ -2861,6 +2882,40 @@ export default function CompleteWhiteboardSystem() {
                   </div>
                 )}
 
+                {/* ORDNA STEGEN: en snabb vinst som plockar fram strategin ur minnet */}
+                {task.kind === "order" && (boardStage === "active_task" || boardStage === "showing_feedback") && (
+                  <div className="space-y-3">
+                    {orderPlaced > 0 && (
+                      <ol className="space-y-1.5">
+                        {task.steps.slice(0, orderPlaced).map((text, i) => (
+                          <li key={text} className="flex items-center gap-2.5 text-[15px]">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#6FB076] text-xs font-bold text-white">
+                              {i + 1}
+                            </span>
+                            <span className="text-zinc-800">{text}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    {boardStage === "active_task" && (
+                      <>
+                        <div className="space-y-2">
+                          {shuffled(task.steps)
+                            .filter((text) => !task.steps.slice(0, orderPlaced).includes(text))
+                            .map((text) => (
+                              <button key={text} onClick={() => handleOrder(text)} className={OPTION}>
+                                {text}
+                              </button>
+                            ))}
+                        </div>
+                        <p className="text-sm text-zinc-500">
+                          {orderWrong ? "Inte den än. Vad gör du först?" : `Steg ${orderPlaced + 1} av ${task.steps.length}`}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+
                 {/* VILKEN LÄSARE BEHÖVS? Eleven väljer figur, men svarar inte på frågan */}
                 {task.kind === "which" && boardStage === "active_task" && (
                   <div className="space-y-3">
@@ -3283,7 +3338,9 @@ export default function CompleteWhiteboardSystem() {
                     {mapPanel}
                     <div className="flex justify-end border-t border-zinc-200 pt-5">
                       <button onClick={handleProceedToNextStep} className={PRIMARY}>
-                        {needBonus
+                        {step.id === "tillbaka_karta"
+                          ? "Fortsätt"
+                          : needBonus
                           ? "En text till"
                           : step.part === 0
                             ? "Börja kapitel 1"
@@ -3723,6 +3780,7 @@ function phaseHeading(step: LessonStep): string {
     case "intro":
       return "Välkommen!";
     case "repetition":
+      if (step.task.kind === "order") return "Vad minns du?";
       return step.text ? "Ur minnet, utan stöd" : "Börja med att återkalla";
     case "modellering":
       if (step.task.kind === "think_aloud" && step.task.heading) return step.task.heading;
@@ -3732,6 +3790,7 @@ function phaseHeading(step: LessonStep): string {
     case "aterkallning":
       return step.text ? "Återkalla utan stöd" : "Återkalla ur minnet";
     case "karta":
+      if (step.id === "tillbaka_karta") return "Det här har du redan klarat";
       return step.part === 0 ? "Det här är din läskarta" : "Så här långt har du kommit";
     case "diagnos":
       return "Slutdiagnos";
