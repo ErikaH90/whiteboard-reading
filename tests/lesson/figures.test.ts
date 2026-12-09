@@ -34,7 +34,7 @@ describe("läsfigurerna", () => {
     for (const s of steps) {
       const figure = figureFor(s);
       // När eleven själv ska avgöra vilken läsare som behövs får ingen figur visa vägen
-      if (s.task.kind === "which") expect(figure, s.id).toBeNull();
+      if (s.task.kind === "which" || s.hook) expect(figure, s.id).toBeNull();
       else if (s.phase === "traning") expect(figure, s.id).not.toBeNull();
       else expect(figure, s.id).toBeNull();
     }

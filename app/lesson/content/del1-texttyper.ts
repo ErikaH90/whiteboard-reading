@@ -105,8 +105,75 @@ export const DEL1: PartDefinition = {
   themes: {
     sport: {
       thread: {
-        practice: "Min text handlade om en fritidsgård. Din handlar också om ungas fritid: vad det kostar att idrotta.",
+        practice: "Min text handlade om vilka som får spela. Din handlar också om vem som får vara med: vad det kostar att idrotta.",
         recall: "Du läste nyss om vad idrott kostar. Nästa text handlar också om unga och idrott: om tjejer som spelar fotboll.",
+      },
+      // Eddas modelltext handlar om elevens eget intresse, så att ämnet fångar från första raden
+      model: {
+        text: {
+          title: "Varför får bara de bästa spela?",
+          source: "Insändare i lokaltidningen",
+          image: { src: "/intressen/sport.jpg", alt: "En fotboll på en gräsplan.", caption: "Vem får spela, och vem får sitta på bänken?" },
+          paragraphs: [
+            "Hur kan en tioåring redan vara för dålig för sitt eget lag? I vår klubb sitter samma barn på bänken match efter match, medan de bästa spelar hela tiden. Det är orättvist.",
+            "Den som aldrig får spela blir inte bättre. Till slut slutar hen, och då har laget en spelare mindre.",
+            "Vi kräver att alla under tretton år får lika mycket speltid!",
+          ],
+          signature: "/ Tre spelare i F12-laget",
+        },
+        thinkAloud: {
+          kind: "think_aloud",
+          category: "texttyp",
+          intro:
+            "Nu tänker jag högt och visar hur jag tar reda på vilken sorts text det här är. Följ med i texten. Jag markerar det jag lägger märke till.",
+          thoughts: [
+            {
+              label: "Kolla avsändaren",
+              text: "Först kollar jag var texten kommer ifrån. Det står 'Insändare', och tre spelare i laget har skrivit under. Då vet jag redan att någon säger vad de tycker. Det är ingen neutral nyhet.",
+              highlight: "/ Tre spelare i F12-laget",
+            },
+            {
+              label: "Retorisk fråga",
+              text: "Texten börjar med en fråga som inte väntar på något svar, en retorisk fråga. Den finns där för att väcka känslor hos mig som läser.",
+              highlight: "Hur kan en tioåring redan vara för dålig för sitt eget lag?",
+            },
+            {
+              label: "Värdeladdat ord",
+              text: "Ordet 'orättvist' är värdeladdat. En nyhetstext hade skrivit 'speltiden är ojämnt fördelad' och låtit läsaren tycka själv.",
+              highlight: "orättvist",
+            },
+            {
+              label: "Argument",
+              text: "Här kommer ett argument: den som aldrig får spela blir inte bättre. Ett argument är ett skäl som stöder åsikten.",
+              highlight: "Den som aldrig får spela blir inte bättre.",
+            },
+            {
+              label: "Tesen och uppmaningen",
+              text: "Till sist kommer 'Vi kräver...'. Det är tesen, alltså huvudåsikten, och den slutar med en uppmaning.",
+              highlight: "Vi kräver att alla under tretton år får lika mycket speltid",
+            },
+          ],
+          summary:
+            "Slutsats: Tes + argument + värdeladdade ord + uppmaning = en argumenterande text, här en insändare. Syftet är att påverka. En nyhetsartikel vill i stället informera och är neutral.",
+        },
+        example: {
+          kind: "choice",
+          category: "texttyp",
+          prompt: "Vilket svar visar bäst vilken texttyp det är?",
+          say: "Två elever svarade på frågan: vilken texttyp är det, och hur vet du det? Läs båda svaren. Vilket visar bäst att eleven kan texttypens särdrag?",
+          options: [
+            { id: "A", text: "Det är en insändare för att skribenten verkar arg.", isCorrect: false },
+            {
+              id: "B",
+              text: "Det är en insändare. Skribenten driver en tes (\"Vi kräver att alla under tretton år får lika mycket speltid\"), ger argument och använder värdeladdade ord som \"orättvist\".",
+              isCorrect: true,
+            },
+          ],
+          correctFeedback:
+            "Rätt! Svar B säger vilken texttyp det är OCH bevisar det med konkreta drag ur texten: tes, argument och värdeladdade ord. Så ser ett starkt svar ut.",
+          incorrectFeedback:
+            "Svar B är starkare. Svar A gissar utifrån en känsla, medan svar B pekar på konkreta drag i texten: tes, argument och värdeladdade ord.",
+        },
       },
       practiceText: {
         title: "Gör idrotten gratis för alla unga",
@@ -228,8 +295,75 @@ export const DEL1: PartDefinition = {
 
     gaming: {
       thread: {
-        practice: "Min text handlade om en fritidsgård. Din handlar också om vad unga gör på fritiden: e-sport, som nu kommer in i skolan.",
+        practice: "Min text handlade om hur vuxna ser på spelande. Din handlar också om det: e-sport, som nu kommer in i skolan.",
         recall: "Du läste nyss om en skola som satsar på e-sport. Nästa text handlar också om e-sport: om den ska räknas som idrott.",
+      },
+      // Eddas modelltext handlar om elevens eget intresse, så att ämnet fångar från första raden
+      model: {
+        text: {
+          title: "Sluta kalla oss lata!",
+          source: "Insändare i lokaltidningen",
+          image: { src: "/texter/tangentbord.jpg", alt: "Närbild på tangenterna på ett tangentbord.", caption: "Träning eller slöseri med tid?" },
+          paragraphs: [
+            "Varför räknas det som fritid att spela fotboll, men som slöseri att spela datorspel? Vuxna som kallar oss lata har aldrig sett hur mycket vi tränar. Det är fördomar.",
+            "I ett lag måste vi planera, samarbeta och prata engelska med spelare från andra länder. Det är sådant som skolan vill att vi lär oss.",
+            "Vi kräver att fritidsgården får ett spelrum!",
+          ],
+          signature: "/ E-sportgruppen på Östra skolan",
+        },
+        thinkAloud: {
+          kind: "think_aloud",
+          category: "texttyp",
+          intro:
+            "Nu tänker jag högt och visar hur jag tar reda på vilken sorts text det här är. Följ med i texten. Jag markerar det jag lägger märke till.",
+          thoughts: [
+            {
+              label: "Kolla avsändaren",
+              text: "Först kollar jag var texten kommer ifrån. Det står 'Insändare', och en e-sportgrupp har skrivit under. Då vet jag redan att någon säger vad de tycker. Det är ingen neutral nyhet.",
+              highlight: "/ E-sportgruppen på Östra skolan",
+            },
+            {
+              label: "Retorisk fråga",
+              text: "Texten börjar med en fråga som inte väntar på något svar, en retorisk fråga. Den finns där för att väcka känslor hos mig som läser.",
+              highlight: "Varför räknas det som fritid att spela fotboll, men som slöseri att spela datorspel?",
+            },
+            {
+              label: "Värdeladdat ord",
+              text: "Ordet 'fördomar' är värdeladdat. En nyhetstext hade skrivit 'vuxna har en annan uppfattning' och låtit läsaren tycka själv.",
+              highlight: "fördomar",
+            },
+            {
+              label: "Argument",
+              text: "Här kommer ett argument: i ett lag tränar man på att planera, samarbeta och prata engelska. Ett argument är ett skäl som stöder åsikten.",
+              highlight: "planera, samarbeta och prata engelska",
+            },
+            {
+              label: "Tesen och uppmaningen",
+              text: "Till sist kommer 'Vi kräver...'. Det är tesen, alltså huvudåsikten, och den slutar med en uppmaning.",
+              highlight: "Vi kräver att fritidsgården får ett spelrum",
+            },
+          ],
+          summary:
+            "Slutsats: Tes + argument + värdeladdade ord + uppmaning = en argumenterande text, här en insändare. Syftet är att påverka. En nyhetsartikel vill i stället informera och är neutral.",
+        },
+        example: {
+          kind: "choice",
+          category: "texttyp",
+          prompt: "Vilket svar visar bäst vilken texttyp det är?",
+          say: "Två elever svarade på frågan: vilken texttyp är det, och hur vet du det? Läs båda svaren. Vilket visar bäst att eleven kan texttypens särdrag?",
+          options: [
+            { id: "A", text: "Det är en insändare för att skribenten verkar arg.", isCorrect: false },
+            {
+              id: "B",
+              text: "Det är en insändare. Skribenten driver en tes (\"Vi kräver att fritidsgården får ett spelrum\"), ger argument och använder värdeladdade ord som \"fördomar\".",
+              isCorrect: true,
+            },
+          ],
+          correctFeedback:
+            "Rätt! Svar B säger vilken texttyp det är OCH bevisar det med konkreta drag ur texten: tes, argument och värdeladdade ord. Så ser ett starkt svar ut.",
+          incorrectFeedback:
+            "Svar B är starkare. Svar A gissar utifrån en känsla, medan svar B pekar på konkreta drag i texten: tes, argument och värdeladdade ord.",
+        },
       },
       practiceText: {
         title: "Skola startar e-sportprofil",
@@ -349,8 +483,75 @@ export const DEL1: PartDefinition = {
 
     natur: {
       thread: {
-        practice: "Min text handlade om en plats som unga inte vill förlora. Din handlar om något som naturen inte klarar sig utan: bin.",
+        practice: "Min text handlade om vilda djur nära oss. Din handlar om andra djur som vi behöver: bin.",
         recall: "Du läste nyss om bin. Nästa text handlar också om naturen nära oss: skogen bakom en skola.",
+      },
+      // Eddas modelltext handlar om elevens eget intresse, så att ämnet fångar från första raden
+      model: {
+        text: {
+          title: "Låt rävarna vara!",
+          source: "Insändare i lokaltidningen",
+          image: { src: "/intressen/natur.jpg", alt: "En rävunge i skogen.", caption: "En rävunge. Ska den få bo kvar?" },
+          paragraphs: [
+            "Sedan när är en räv farligare än en bil? Kommunen vill skjuta rävarna som har flyttat in bakom vår skola. Det är hjärtlöst.",
+            "Rävarna äter möss och sorkar och har aldrig skadat någon. Vi har sett ungarna leka i gräset varje morgon sedan i våras.",
+            "Vi kräver att kommunen stoppar jakten och låter rävarna bo kvar!",
+          ],
+          signature: "/ Klass 8B på Björkskolan",
+        },
+        thinkAloud: {
+          kind: "think_aloud",
+          category: "texttyp",
+          intro:
+            "Nu tänker jag högt och visar hur jag tar reda på vilken sorts text det här är. Följ med i texten. Jag markerar det jag lägger märke till.",
+          thoughts: [
+            {
+              label: "Kolla avsändaren",
+              text: "Först kollar jag var texten kommer ifrån. Det står 'Insändare', och en skolklass har skrivit under. Då vet jag redan att någon säger vad de tycker. Det är ingen neutral nyhet.",
+              highlight: "/ Klass 8B på Björkskolan",
+            },
+            {
+              label: "Retorisk fråga",
+              text: "Texten börjar med en fråga som inte väntar på något svar, en retorisk fråga. Den finns där för att väcka känslor hos mig som läser.",
+              highlight: "Sedan när är en räv farligare än en bil?",
+            },
+            {
+              label: "Värdeladdat ord",
+              text: "Ordet 'hjärtlöst' är värdeladdat. En nyhetstext hade skrivit 'kommunen har beslutat om jakt' och låtit läsaren tycka själv.",
+              highlight: "hjärtlöst",
+            },
+            {
+              label: "Argument",
+              text: "Här kommer ett argument: rävarna äter möss och sorkar och har aldrig skadat någon. Ett argument är ett skäl som stöder åsikten.",
+              highlight: "Rävarna äter möss och sorkar och har aldrig skadat någon.",
+            },
+            {
+              label: "Tesen och uppmaningen",
+              text: "Till sist kommer 'Vi kräver...'. Det är tesen, alltså huvudåsikten, och den slutar med en uppmaning.",
+              highlight: "Vi kräver att kommunen stoppar jakten",
+            },
+          ],
+          summary:
+            "Slutsats: Tes + argument + värdeladdade ord + uppmaning = en argumenterande text, här en insändare. Syftet är att påverka. En nyhetsartikel vill i stället informera och är neutral.",
+        },
+        example: {
+          kind: "choice",
+          category: "texttyp",
+          prompt: "Vilket svar visar bäst vilken texttyp det är?",
+          say: "Två elever svarade på frågan: vilken texttyp är det, och hur vet du det? Läs båda svaren. Vilket visar bäst att eleven kan texttypens särdrag?",
+          options: [
+            { id: "A", text: "Det är en insändare för att skribenten verkar arg.", isCorrect: false },
+            {
+              id: "B",
+              text: "Det är en insändare. Skribenten driver en tes (\"Vi kräver att kommunen stoppar jakten\"), ger argument och använder värdeladdade ord som \"hjärtlöst\".",
+              isCorrect: true,
+            },
+          ],
+          correctFeedback:
+            "Rätt! Svar B säger vilken texttyp det är OCH bevisar det med konkreta drag ur texten: tes, argument och värdeladdade ord. Så ser ett starkt svar ut.",
+          incorrectFeedback:
+            "Svar B är starkare. Svar A gissar utifrån en känsla, medan svar B pekar på konkreta drag i texten: tes, argument och värdeladdade ord.",
+        },
       },
       practiceText: {
         title: "Därför är bina viktiga",

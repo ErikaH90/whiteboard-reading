@@ -251,7 +251,8 @@ describe("lekfulla övningar i träningen", () => {
 describe("innan du läser", () => {
   const practiceTexts = [
     ...new Map(
-      allSteps.filter((s) => s.phase === "traning" && s.text).map((s) => [s.textKey, s.text!]),
+      // Kroken är några få rader och visas direkt, utan förberedelse
+      allSteps.filter((s) => s.phase === "traning" && s.text && !s.hook).map((s) => [s.textKey, s.text!]),
     ).values(),
   ];
 
@@ -638,5 +639,42 @@ describe("interleaving: kombinera och skilja på lässätt", () => {
       expect(new Set(readers).size).toBe(3);
       for (const r of readers) expect(s.task.readers).toContain(r);
     }
+  });
+});
+
+describe("starten fångar eleven: kroken, kartan och en egen första text", () => {
+  it.each(INTERESTS.map((i) => [i.id] as const))("%s: börjar med en kort uppgift på en text med bild", (interest) => {
+    const steps = buildSteps(interest);
+    const hook = steps[1];
+    expect(steps[0].task.kind).toBe("interest");
+    expect(hook.hook).toBe(true);
+    expect(hook.text!.image?.src).toBeTruthy();
+    // Kort nog att läsa på en halv minut
+    expect(hook.text!.paragraphs.join(" ").split(" ").length).toBeLessThanOrEqual(60);
+    if (hook.task.kind !== "click") throw new Error("fel uppgiftstyp");
+    const sentences = hook.text!.paragraphs.flatMap(sentencesOf);
+    expect(sentences.filter((x) => x.includes(hook.task.kind === "click" ? hook.task.items[0].phrase : ""))).toHaveLength(1);
+    // Direkt efter visas läskartan, och sedan börjar kapitel 1
+    expect(steps[2].id).toBe("start_karta");
+    expect(steps[2].task.kind).toBe("map");
+    expect(steps[3].part).toBe(1);
+  });
+
+  it.each(INTERESTS.map((i) => [i.id] as const))("%s: Eddas första text handlar om elevens intresse och har en bild", (interest) => {
+    const steps = buildSteps(interest);
+    const model = steps.filter((s) => s.part === 1 && s.phase === "modellering");
+    const own = PARTS[0].themes[interest].model!;
+    expect(own.text.image?.src).toBeTruthy();
+    for (const s of model) expect(s.text).toBe(own.text);
+    // Texten börjar med en fråga som väcker något, och varje intresse har sin egen
+    expect(own.text.paragraphs[0]).toMatch(/^[^.!]*\?/);
+    const titles = INTERESTS.map((i) => PARTS[0].themes[i.id].model!.text.title);
+    expect(new Set(titles).size).toBe(INTERESTS.length);
+  });
+
+  it("använder bara bilder som finns i projektet", async () => {
+    const { existsSync } = await import("node:fs");
+    const images = allSteps.map((s) => s.text?.image?.src).filter((x): x is string => !!x);
+    for (const src of new Set(images)) expect(existsSync(`public${src}`), src).toBe(true);
   });
 });

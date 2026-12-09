@@ -3,6 +3,7 @@ import { DEL2 } from "./content/del2-lasteknik";
 import { DEL3 } from "./content/del3-sammanfatta";
 import { DEL4 } from "./content/del4-resonera";
 import { DIAGNOS_TASKS, DIAGNOS_TEXT } from "./content/diagnos";
+import { HOOKS } from "./content/start";
 import type {
   Interest,
   LessonStep,
@@ -518,6 +519,30 @@ export function buildSteps(interest: Interest): LessonStep[] {
     },
   ];
 
+  // Kroken: en kort text om elevens intresse och en första uppgift, före all förklaring
+  steps.push({
+    id: `start_${interest}_edda`,
+    part: 0,
+    partTitle: "Start",
+    phase: "traning",
+    text: HOOKS[interest].text,
+    textKey: "start_krok",
+    leveled: false,
+    hook: true,
+    task: HOOKS[interest].task,
+  });
+  // Läskartan presenteras direkt efter, med elevens första bit redan ifylld
+  steps.push({
+    id: "start_karta",
+    part: 0,
+    partTitle: "Din läskarta",
+    phase: "karta",
+    text: null,
+    textKey: null,
+    leveled: false,
+    task: { kind: "map" },
+  });
+
   for (const part of PARTS) {
     const p = part.part;
     const partTitle = `Del ${p}: ${part.title}`;
@@ -542,6 +567,8 @@ export function buildSteps(interest: Interest): LessonStep[] {
       });
     }
 
+    // Har intresset en egen modelltext används den, annars delens gemensamma
+    const model = theme.model ?? part.model;
     // Edda börjar med syftet och kopplingen till det eleven redan kan
     const withBridge = (task: ThinkAloudTask): ThinkAloudTask => ({
       ...task,
@@ -549,16 +576,16 @@ export function buildSteps(interest: Interest): LessonStep[] {
       intro: `${part.bridge} ${part.exam.say}\n\n${task.intro}`,
     });
     // Har delen ett steg för det Edda gör innan hon läser kommer det först
-    if (part.model.before) {
+    if (model.before) {
       steps.push({
         id: `${modelKey}_innan`,
         part: p,
         partTitle,
         phase: "modellering",
-        text: part.model.text,
+        text: model.text,
         textKey: modelKey,
         leveled: false,
-        task: withBridge(part.model.before),
+        task: withBridge(model.before),
       });
     }
 
@@ -568,23 +595,23 @@ export function buildSteps(interest: Interest): LessonStep[] {
         part: p,
         partTitle,
         phase: "modellering",
-        text: part.model.text,
+        text: model.text,
         textKey: modelKey,
         leveled: false,
-        task: part.model.before ? part.model.thinkAloud : withBridge(part.model.thinkAloud),
+        task: model.before ? model.thinkAloud : withBridge(model.thinkAloud),
       },
       // Provteknik: så använder Edda det hon just visade på nationella provet
-      ...(part.model.exam
+      ...(model.exam
         ? [
             {
               id: `${modelKey}_prov`,
               part: p,
               partTitle,
               phase: "modellering" as const,
-              text: part.model.text,
+              text: model.text,
               textKey: modelKey,
               leveled: false,
-              task: part.model.exam,
+              task: model.exam,
             },
           ]
         : []),
@@ -593,10 +620,10 @@ export function buildSteps(interest: Interest): LessonStep[] {
         part: p,
         partTitle,
         phase: "modellering",
-        text: part.model.text,
+        text: model.text,
         textKey: modelKey,
         leveled: false,
-        task: part.model.example,
+        task: model.example,
       },
     );
 

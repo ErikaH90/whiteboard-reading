@@ -307,6 +307,11 @@ export type ThemeContent = {
    * Eleven ska inte behöva bygga en helt ny förförståelse för varje text.
    */
   thread: { practice: string; recall: string };
+  /**
+   * Eddas modelltext om elevens eget intresse. Finns den ersätter den delens
+   * gemensamma modelltext, så att eleven möter sitt ämne redan i genomgången.
+   */
+  model?: PartDefinition["model"];
   practiceText: ReadingText;
   /** Stopp mitt i texten: eleven läser början och gissar vad som kommer sedan. */
   pause?: PredictTask;
@@ -373,6 +378,8 @@ export type LessonStep = {
   compareWith?: ReadingText;
   /** Extra träning som eleven själv har valt från läskartan. */
   extra?: boolean;
+  /** Kroken: lektionens allra första uppgift, före all förklaring. Ingen figur visas. */
+  hook?: boolean;
   /** Eleven får välja om hen tar den här uppgiften eller nästa först. Båda görs. */
   offer?: boolean;
   /** Eddas genomgång en gång till, på elevens begäran. Texterna läses inte om. */

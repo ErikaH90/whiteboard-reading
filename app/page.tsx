@@ -6,7 +6,6 @@ import { Check, ChevronDown, Volume2, VolumeX } from "lucide-react";
 import {
   CATEGORY_LABELS,
   INTERESTS,
-  JOURNEY,
   PARTS,
   PHASE_LABELS,
   MAX_LEVEL,
@@ -48,7 +47,6 @@ import {
   saveProfile,
 } from "./lesson/profileStore";
 import {
-  COACH_LINE,
   LOCATE_PROMPTS,
   HELPED,
   whyWorthIt,
@@ -64,10 +62,8 @@ import {
 } from "./lesson/effort";
 import {
   FIGURES,
-  FIGURES_INTRO,
   STRATEGY,
   FIGURE_FOR,
-  FIGURE_ORDER,
   figureFor,
   isNewMission,
   type Figure,
@@ -84,6 +80,7 @@ import {
   type Quality,
 } from "./lesson/progress";
 import { DIAGNOS_TEXT } from "./lesson/content/diagnos";
+import { MAP_INTRO, MAP_INTRO_SHORT } from "./lesson/content/start";
 import { LevelWedge, ReadingMapChart, ReadingMapLegend } from "./lesson/ui/ReadingMapChart";
 import { ReadingSettings, readingStyle, useReadingPrefs } from "./lesson/ui/ReadingSettings";
 import type {
@@ -406,7 +403,6 @@ export default function CompleteWhiteboardSystem() {
   const [pickNote, setPickNote] = useState<string | null>(null);
   const [pickMissed, setPickMissed] = useState(false);
   // Figurerna presenteras vid starten för den som är ny
-  const [showFigures, setShowFigures] = useState(false);
   // Ansträngning: meningen eleven har pekat ut före sitt svar, och senaste riktiga försöket
   const [located, setLocated] = useState<string | null>(null);
   const [lastAnswer, setLastAnswer] = useState("");
@@ -851,6 +847,12 @@ export default function CompleteWhiteboardSystem() {
       }
     }
 
+    // Läskartan presenteras första gången: varför kapitlen ser ut som de gör
+    if (next.id === "start_karta") {
+      entries.push({ sender: "teacher", tone: "note", text: MAP_INTRO_SHORT });
+      if (audioUnlocked) eddaSpeak(MAP_INTRO);
+    }
+
     if (next.task.kind === "think_aloud") {
       entries.push({ sender: "teacher", text: next.task.intro });
     } else if (
@@ -871,6 +873,8 @@ export default function CompleteWhiteboardSystem() {
       next.textKey !== prev?.textKey &&
       !next.replay &&
       !prev?.replay &&
+      // Krokens text är några få rader: den visas direkt, utan förberedelse och lässpärr
+      !next.hook &&
       !skipReadRef.current;
     skipReadRef.current = false;
     // Efter ett stopp mitt i texten läser eleven resten innan nästa uppgift
@@ -1079,8 +1083,8 @@ export default function CompleteWhiteboardSystem() {
         {
           ...model,
           id: `${model.id}_igen_${stepIndex}`,
-          text: part.model.text,
-          task: part.model.thinkAloud,
+          text: (part.themes[interest ?? "sport"].model ?? part.model).text,
+          task: (part.themes[interest ?? "sport"].model ?? part.model).thinkAloud,
           replay: true,
         },
       ],
@@ -1174,27 +1178,17 @@ export default function CompleteWhiteboardSystem() {
       setLongestText(saved.longestText);
     }
     setHelped(saved.helped);
+    // Kroken: eleven börjar direkt med en kort text om sitt intresse och en första
+    // uppgift. Kartan, kapitlen och figurerna förklaras först när eleven har lyckats med något.
+    const list = buildSteps(id);
+    enterStep(1, list);
     // Valet är ett klick, så ljudet får starta här
+    const hook = list[1].task;
     eddaSpeak(
-      `${returning ? "Välkommen tillbaka! Jag minns vad du kunde sist, så vi fortsätter på din nivå. " : ""}${COACH_LINE} Jag väljer texter om ${choice.label.toLowerCase()}. Nu målar jag upp kartan. Vi går igenom fyra delar: texttyper, lästeknik, sammanfatta och resonera. I varje del visar jag först, sedan tränar du, och sist gör du det själv. Texterna är korta i början och blir längre när du blir säkrare. Till slut klarar du en lång text helt själv, som på nationella provet. ${returning ? "" : `${FIGURES_INTRO} `}Klicka på ett ord i texten om du vill att jag förklarar det.`,
+      `${returning ? "Välkommen tillbaka! Jag minns vad du kunde sist. " : ""}Vi börjar direkt, med en kort text om ${choice.label.toLowerCase()}. Läs den. ${
+        hook.kind === "click" ? (hook.say ?? "") : ""
+      }`,
     );
-    setBoardHistory((prev) => [
-      ...prev,
-      { sender: "student", text: choice.label },
-      {
-        sender: "teacher",
-        tone: "feedback",
-        ok: true,
-        spoken: true,
-        text: returning
-          ? "Välkommen tillbaka! Din lärprofil är kvar. Så här ser resan ut."
-          : "Så här ser resan ut.",
-        points: JOURNEY.map((label) => ({ label })),
-      },
-    ]);
-    // Figurerna presenteras en gång. Den som kommer tillbaka känner dem redan.
-    setShowFigures(!returning);
-    setBoardStage("showing_feedback");
   }
 
   /**
@@ -2309,6 +2303,7 @@ export default function CompleteWhiteboardSystem() {
   // Vad hjälpte? Bara när eleven har kört fast och sedan klarat uppgiften, en gång per del
   const askHelp =
     helpAllowed &&
+    !step.hook &&
     boardStage === "showing_feedback" &&
     struggled &&
     !helpAskedParts.includes(step.part) &&
@@ -2401,7 +2396,9 @@ export default function CompleteWhiteboardSystem() {
   const cycleIndex = CYCLE.indexOf(step.phase);
   const eyebrow =
     cycleIndex >= 0
-      ? step.extra
+      ? step.hook
+        ? "Vi börjar direkt"
+        : step.extra
         ? "Extra träning"
         : `${PHASE_LABELS[step.phase]} · steg ${cycleIndex + 1} av ${CYCLE.length}`
       : PHASE_LABELS[step.phase];
@@ -3177,7 +3174,7 @@ export default function CompleteWhiteboardSystem() {
                     {mapPanel}
                     <div className="flex justify-end border-t border-zinc-200 pt-5">
                       <button onClick={handleProceedToNextStep} className={PRIMARY}>
-                        {step.part < PARTS.length ? "Nästa del" : "Gå vidare"}
+                        {step.part === 0 ? "Börja kapitel 1" : step.part < PARTS.length ? "Nästa del" : "Gå vidare"}
                       </button>
                     </div>
                   </>
@@ -3258,26 +3255,6 @@ export default function CompleteWhiteboardSystem() {
                       })()}
                     </div>
                   ))}
-
-                {/* START: de fyra figurerna presenteras, så att eleven vet vad bilderna står för */}
-                {task.kind === "interest" && boardStage === "showing_feedback" && showFigures && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-bold text-zinc-900">Fyra sätt att läsa</p>
-                    <ul className="grid grid-cols-2 gap-2">
-                      {FIGURE_ORDER.map((id) => (
-                        <li key={id} className="flex items-center gap-2 rounded-xl bg-zinc-50 p-2">
-                          <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white">
-                            <Image src={FIGURES[id].image} alt="" fill sizes="48px" className="object-contain" />
-                          </span>
-                          <span className="min-w-0 text-sm leading-tight text-zinc-600">
-                            <span className="block font-bold text-zinc-900">{FIGURES[id].name}</span>
-                            {FIGURES[id].short}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
 
                 {/* VIDARE EFTER ÅTERKOPPLING */}
                 {/* VAD HJÄLPTE? Eleven sätter ord på sin egen strategi */}
@@ -3636,11 +3613,11 @@ function phaseHeading(step: LessonStep): string {
       if (step.task.kind === "think_aloud" && step.task.heading) return step.task.heading;
       return step.task.kind === "choice" ? "Ett bra exempel" : "Edda visar hur hon tänker";
     case "traning":
-      return "Nu är det din tur";
+      return step.hook ? "Har Edda rätt?" : "Nu är det din tur";
     case "aterkallning":
       return step.text ? "Återkalla utan stöd" : "Återkalla ur minnet";
     case "karta":
-      return "Så här långt har du kommit";
+      return step.part === 0 ? "Det här är din läskarta" : "Så här långt har du kommit";
     case "diagnos":
       return "Slutdiagnos";
     case "resultat":

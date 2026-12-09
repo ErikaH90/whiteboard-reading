@@ -107,7 +107,8 @@ export const FIGURE_FOR: Record<QuestionCategory, FigureId> = {
  * eleven själv välja hur texten ska läsas, så där får ingen figur visa vägen.
  */
 export function figureFor(step: LessonStep | undefined): Figure | null {
-  if (!step || step.phase !== "traning") return null;
+  // Kroken kommer före allt annat: figurerna presenteras först när de behövs
+  if (!step || step.phase !== "traning" || step.hook) return null;
   if (!("category" in step.task) || step.task.kind === "think_aloud") return null;
   return FIGURES[FIGURE_FOR[step.task.category]];
 }
