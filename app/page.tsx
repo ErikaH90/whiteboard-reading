@@ -17,6 +17,8 @@ import {
   swapWithNext,
   bonusSteps,
   resumeIndex,
+  returnSteps,
+  RETURN_AFTER_MS,
   taskName,
   readPart,
   earnedPoints,
@@ -45,6 +47,7 @@ import {
   clearProfile,
   hasProgress,
   loadProfile,
+  pauseSince,
   saveProfile,
 } from "./lesson/profileStore";
 import {
@@ -1241,6 +1244,20 @@ export default function CompleteWhiteboardSystem() {
     // Fortsätt där du var: den som var mitt i lektionen slipper börja om
     const back = resumeIndex(list, saved.resume);
     if (back !== null) {
+      // Fördelad inlärning: efter en paus börjar Edda med frågor om förra gången
+      const pause = pauseSince(saved.lastSeen);
+      const questions = pause >= RETURN_AFTER_MS ? returnSteps(list, back) : [];
+      if (questions.length > 0) {
+        const added = { at: back, steps: questions };
+        setExtras([added]);
+        enterStep(back, withExtras(list, [added]), "Välkommen tillbaka! Först det du minns från förra gången.");
+        eddaSpeak(
+          `Välkommen tillbaka! Innan vi fortsätter i kapitel ${list[back].part} får du ${
+            questions.length === 1 ? "en fråga" : "två frågor"
+          } om det du gjorde förra gången. Det du plockar fram ur minnet efter en paus fastnar bättre.`,
+        );
+        return;
+      }
       enterStep(back, list, "Välkommen tillbaka! Vi fortsätter där du var.");
       eddaSpeak(`Välkommen tillbaka! Du var i kapitel ${list[back].part}. Vi fortsätter där.`);
       return;
@@ -2206,7 +2223,17 @@ export default function CompleteWhiteboardSystem() {
   // Lärprofilen sparas i webbläsaren efter varje ändring, när eleven har kommit igång
   useEffect(() => {
     if (!interest) return;
-    saveProfile({ interest, levels: profile, map: readingMap, lastOutcomes, longestText, helped, weak, resume });
+    saveProfile({
+      interest,
+      levels: profile,
+      map: readingMap,
+      lastOutcomes,
+      longestText,
+      helped,
+      weak,
+      resume,
+      lastSeen: Date.now(),
+    });
   }, [interest, profile, readingMap, lastOutcomes, longestText, helped, weak, resume]);
 
   /** Eleven börjar om med tom lärprofil. Lektionen fortsätter där den är. */

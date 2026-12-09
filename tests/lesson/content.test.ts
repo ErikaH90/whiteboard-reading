@@ -3,6 +3,7 @@ import { criteriaFor } from "../../app/lesson/criteria";
 import {
   INTERESTS,
   PARTS,
+  returnSteps,
   bonusSteps,
   resumeIndex,
   swapWithNext,
@@ -746,5 +747,33 @@ describe("fortsätt där du var", () => {
     const back = resumeIndex(steps, { stepId: other.id, part: 3 })!;
     expect(steps[back].part).toBe(3);
     expect(steps[back - 1].part).toBe(2);
+  });
+});
+
+describe("fördelad inlärning: frågor från förra gången vid ett nytt besök", () => {
+  const steps = buildSteps("sport");
+  const at = (pred: (s: LessonStep) => boolean) => steps.findIndex(pred);
+
+  it("frågar om de två senast avklarade kapitlen, det senaste först", () => {
+    const back = at((s) => s.part === 3 && s.phase === "traning");
+    const q = returnSteps(steps, back);
+    expect(q.map((s) => s.task)).toEqual([PARTS[1].strategyRecall, PARTS[0].strategyRecall]);
+    for (const s of q) {
+      expect(s.phase).toBe("repetition");
+      expect(s.text).toBeNull();
+      expect(s.extra).toBe(true);
+    }
+  });
+
+  it("frågar om det pågående kapitlet för den som är mitt i sitt första, efter genomgången", () => {
+    expect(returnSteps(steps, at((s) => s.part === 1 && s.phase === "modellering"))).toEqual([]);
+    const q = returnSteps(steps, at((s) => s.part === 1 && s.phase === "traning"));
+    expect(q.map((s) => s.task)).toEqual([PARTS[0].strategyRecall]);
+  });
+
+  it("ställer inte samma fråga två gånger när lektionen ändå börjar med den", () => {
+    const back = at((s) => s.part === 3 && s.phase === "repetition" && !s.text);
+    expect(steps[back].task).toBe(PARTS[0].strategyRecall);
+    expect(returnSteps(steps, back).map((s) => s.task)).toEqual([PARTS[1].strategyRecall]);
   });
 });

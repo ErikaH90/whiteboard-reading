@@ -538,6 +538,43 @@ export function resumeIndex(
   return steps.findIndex((s) => s.textKey === key);
 }
 
+// ----------------------------------------------------------------------------
+// Fördelad inlärning: när eleven kommer tillbaka efter en paus börjar Edda med
+// frågor om det eleven gjorde förra gången, innan lektionen fortsätter. Det som
+// plockas fram ur minnet efter en tid fastnar bättre.
+// ----------------------------------------------------------------------------
+
+/** Så lång paus räknas som ett nytt besök: fyra timmar. */
+export const RETURN_AFTER_MS = 4 * 60 * 60 * 1000;
+
+/**
+ * Frågorna Edda börjar med vid ett nytt besök: strategin ur minnet för de två
+ * senast avklarade kapitlen. Den som är mitt i sitt första kapitel får frågan
+ * om det kapitlet, om genomgången är gjord. Frågan som ändå står på tur i
+ * lektionen ställs inte två gånger.
+ */
+export function returnSteps(steps: LessonStep[], back: number): LessonStep[] {
+  const at = steps[back];
+  if (!at || at.part < 1) return [];
+  const done = PARTS.filter((p) => p.part < at.part).slice(-2).reverse();
+  const current = PARTS.find((p) => p.part === at.part);
+  const pool =
+    done.length > 0 ? done : current && at.phase !== "modellering" && at.phase !== "repetition" ? [current] : [];
+  return pool
+    .filter((p) => p.strategyRecall !== at.task)
+    .map((p) => ({
+      id: `tillbaka_del${p.part}`,
+      part: at.part,
+      partTitle: at.partTitle,
+      phase: "repetition" as const,
+      text: null,
+      textKey: null,
+      leveled: false,
+      extra: true,
+      task: p.strategyRecall,
+    }));
+}
+
 /** Frågan ur minnet kommer efter den andra uppgiften i träningen. */
 export const FLASHBACK_AFTER = 1;
 

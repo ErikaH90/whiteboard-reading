@@ -26,6 +26,8 @@ export type SavedProfile = {
   weak: Weak;
   /** Var eleven var i lektionen sist, så att hen kan fortsätta där. */
   resume: { stepId: string; part: number } | null;
+  /** När eleven senast var i lektionen, i millisekunder. Styr frågorna från förra gången. */
+  lastSeen: number;
 };
 
 export const EMPTY_PROFILE: SavedProfile = {
@@ -37,6 +39,7 @@ export const EMPTY_PROFILE: SavedProfile = {
   helped: {},
   weak: {},
   resume: null,
+  lastSeen: 0,
 };
 
 const INTERESTS: Interest[] = ["sport", "gaming", "natur"];
@@ -106,6 +109,7 @@ export function parseProfile(raw: string | null | undefined): SavedProfile {
     helped,
     weak,
     resume,
+    lastSeen: int(data.lastSeen, 0, 9_999_999_999_999, 0),
   };
 }
 
@@ -139,4 +143,9 @@ export function clearProfile(): void {
   } catch {
     // Inget att göra
   }
+}
+
+/** Hur länge sedan eleven var här sist, i millisekunder. Noll om det är första gången. */
+export function pauseSince(lastSeen: number): number {
+  return lastSeen > 0 ? Math.max(0, Date.now() - lastSeen) : 0;
 }
