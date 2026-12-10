@@ -1,3 +1,4 @@
+import { picture } from "./strategier";
 import type { PartDefinition } from "../types";
 
 export const DEL2: PartDefinition = {
@@ -17,6 +18,7 @@ export const DEL2: PartDefinition = {
   model: {
     text: {
       title: "Varför sover tonåringar för lite?",
+      theme: "Min text handlar om sömn. Den handlar inte om just ditt intresse, men den rör alla som har suttit trötta på en lektion.",
       source: "Artikel i en webbtidning",
       image: {
         src: "/texter/mobil-i-morkret.jpg",
@@ -62,6 +64,10 @@ export const DEL2: PartDefinition = {
           highlight: "Kroppen och mobilen",
         },
         {
+          label: "Vad vet jag redan?",
+          text: "Nu tänker jag efter vad jag redan vet om ämnet. Jag vet att man blir trött i skolan när man har sovit för lite, och att det är svårt att lägga ifrån sig mobilen på kvällen. Det gör jag alltid innan jag läser, för det nya fastnar lättare när jag kan haka fast det i något jag redan kan.",
+        },
+        {
           label: "Förutspå",
           text: "Nu förutspår jag. Jag tror att texten förklarar varför unga sover för lite, att mobilen är en orsak och att en skola har provat något. När jag läser ser jag om jag hade rätt.",
         },
@@ -71,7 +77,7 @@ export const DEL2: PartDefinition = {
         },
       ],
       summary:
-        "Innan jag läser: granska texten och titeln → titta på bilden och layouten → förutspå → ställ frågor till texten.",
+        "Innan jag läser: granska texten och titeln → titta på bilden och layouten → tänk efter vad du redan vet → förutspå → ställ frågor till texten.",
     },
     thinkAloud: {
       kind: "think_aloud",
@@ -115,9 +121,13 @@ export const DEL2: PartDefinition = {
           label: "Slutsats mellan raderna",
           text: "Min slutsats MELLAN raderna: skribenten antyder att en senare skolstart kan vara bra för unga. Jag kombinerar ledtrådarna i texten med min egen logik, för det står inte ordagrant.",
         },
+        {
+          label: "Efteråt: tänk efter",
+          text: "När jag har läst klart stannar jag en stund. Fick jag svar på mina frågor? Ja, på alla tre. Och vad tycker jag själv? Försöket låter klokt, men det var bara en skola. Jag tänker efter när texten är slut, för då märker jag om jag har förstått den.",
+        },
       ],
       summary:
-        "Medan jag läser: skumläs för överblick → sökläs efter fakta (PÅ raderna) → red ut svåra ord och skapa inre bilder → närläs och kombinera ledtrådar (MELLAN raderna).",
+        "Medan jag läser: skumläs för överblick → sökläs efter fakta (PÅ raderna) → red ut svåra ord och skapa inre bilder → närläs och kombinera ledtrådar (MELLAN raderna) → tänk efter när du har läst klart.",
     },
     // Provteknik: på nationella provet måste man också förstå vad frågan vill ha
     exam: {
@@ -178,26 +188,57 @@ export const DEL2: PartDefinition = {
         practice: "Min text handlade om tonåringar och sömn. Din handlar också om en tonåring: Elin, som stod i hockeymålet.",
         recall: "Du läste nyss om Elin och hockeyn. Nästa text handlar också om en ung idrottare: Amina, som ska springa ett lopp.",
       },
+      picture: picture(
+        "mellan_raderna",
+        "Hur var det för Elin i början? Vilken bild stämmer med texten?",
+        [
+          "Elin sitter tyst för sig själv i omklädningsrummet medan de andra pratar med varandra.",
+          "Elin skrattar tillsammans med laget i omklädningsrummet.",
+          "Elin sitter på läktaren och tittar på när de andra tränar.",
+        ],
+        0,
+        "i omklädningsrummet pratade ingen med henne",
+      ),
       practiceText: {
         title: "Målvakten som nästan slutade",
+        theme: "Texten handlar om en tjej som inte kände sig välkommen i sin grupp. Du behöver inte kunna något om hockey. Det handlar om hur det är att höra till, eller att inte göra det.",
+        know: {
+          about: "att vara med i ett lag",
+          options: [
+            "Det kan vara svårt att vara ny eller ensam i en grupp.",
+            "En tränare påverkar hur laget har det.",
+            "I hockey har varje lag en målvakt.",
+          ],
+        },
+        questions: [
+          { text: "Varför ville målvakten sluta?", answer: "i omklädningsrummet pratade ingen med henne" },
+          { text: "Vad fick henne att stanna kvar?", answer: "Han flyttade samlingen" },
+          { text: "Hur gick det för henne sedan?", answer: "Ett halvår senare var Elin lagkapten" },
+        ],
         source: "Reportage",
         expressions: [
           { phrase: "lägga av", meaning: "sluta" },
         ],
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
         paragraphs: [
+          "Hon var ensam tjej i laget och ville lägga av. Sedan hände något som ändrade allt.",
           "Elin var tretton år när hon bestämde sig för att lägga av med hockeyn. Hon var den enda tjejen i laget, och i omklädningsrummet pratade ingen med henne.",
           "– Jag älskade att stå i mål, men jag gick hem och grät efter nästan varje träning, berättar hon.",
           "Det var tränaren Johan som märkte att något var fel. Han flyttade samlingen före träningarna ut på isen, där alla var med, och lät spelarna byta omklädningsrum i par. Ett halvår senare var Elin lagkapten.",
         ],
-        level2: ["I dag är hon sjutton och tränar själv ett ungdomslag två kvällar i veckan."],
+        level2: [
+          "Nu tränar hon själv",
+          "I dag är hon sjutton och tränar själv ett ungdomslag två kvällar i veckan.",
+        ],
         level3: [
+          "Frågar hur alla har det",
           "– Jag vet hur lätt det är att försvinna ur en lagidrott utan att någon märker det. Därför frågar jag alltid alla i laget hur de har det, inte bara dem som syns mest, säger hon.",
         ],
         glossary: [{ term: "samling", meaning: "när laget träffas och pratar innan träningen" }],
       },
       // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
       pause: {
-        show: 2,
+        show: 3,
         kind: "predict",
         category: "mellan_raderna",
         prompt: "Vad tror du händer sedan?",
@@ -375,15 +416,19 @@ export const DEL2: PartDefinition = {
       recallText: {
         title: "Loppet i regnet",
         source: "Reportage",
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
         paragraphs: [
+          "För ett år sedan orkade Amina knappt springa. Nu står hon på startlinjen.",
           "Klockan är halv sju på morgonen och regnet öser ner över startområdet. Amina, 16 år, drar upp huvan och stampar med fötterna för att hålla värmen.",
           "Det här är hennes första halvmaraton. För ett år sedan orkade hon knappt springa till busshållplatsen. Alla träningsdagböcker har hon sparat i en låda under sängen.",
           "När startskottet går ler hon för första gången den morgonen.",
         ],
         level2: [
+          "Mamma vid banan",
           "Hennes mamma står vid sidan av banan med en skylt där det står: 'Ett år sedan – nu!'",
         ],
         level3: [
+          "I mål",
           "Efter två timmar och fjorton minuter korsar Amina mållinjen. Hon är långt ifrån snabbast, men när hon får sin medalj håller hon den länge i handen innan hon hänger den runt halsen.",
         ],
       },
@@ -418,29 +463,58 @@ export const DEL2: PartDefinition = {
         practice: "Min text handlade om tonåringar och mobilen. Din handlar också om unga framför skärmen: ett lag som spelar ihop på nätet.",
         recall: "Du läste nyss om ett lag som spelar tillsammans. Nästa text handlar också om spelare: en natt i kö utanför en spelbutik.",
       },
+      picture: picture(
+        "mellan_raderna",
+        "Hur såg det ut under finalen? Vilken bild stämmer med texten?",
+        [
+          "Fem spelare sitter bredvid varandra i en stor hall.",
+          "Noah sitter hemma utan uppkoppling, medan de andra fyra spelar vidare vid var sin skärm.",
+          "Laget ger upp och stänger av datorerna när Noah försvinner.",
+        ],
+        1,
+        "spelade de andra fyra vidare utan att klaga",
+      ),
       practiceText: {
         title: "Laget som aldrig har träffats",
+        theme: "Texten handlar om fem vänner som bara har träffats på nätet. Du behöver inte spela själv. Det handlar om vad som gör någon till en vän.",
+        know: {
+          about: "att spela tillsammans på nätet",
+          options: [
+            "Man kan spela i samma lag fast man bor i olika länder.",
+            "Många pratar engelska när de spelar på nätet.",
+            "Det finns turneringar i datorspel.",
+          ],
+        },
+        questions: [
+          { text: "Hur kan man vara ett lag utan att träffas?", answer: "loggar fem tonåringar in på samma server" },
+          { text: "Hur pratar de med varandra?", answer: "Vi pratar engelska med varandra" },
+          { text: "Hur går det för laget när de tävlar?", answer: "kvalade laget till en europeisk turnering" },
+        ],
         source: "Reportage",
         expressions: [
           { phrase: "gick ner", meaning: "slutade fungera" },
           { phrase: "på riktigt", meaning: "i verkligheten, inte bara på nätet" },
         ],
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
         paragraphs: [
+          "Fem tonåringar spelar i samma lag. De har aldrig setts, men de träffas varje vecka.",
           "Varje torsdag klockan 19 loggar fem tonåringar in på samma server. De bor i fyra olika länder och har aldrig träffats på riktigt.",
           "– Vi pratar engelska med varandra, men Lukas från Tyskland har lärt oss några tyska svordomar, skrattar Noah, 15, från Malmö.",
           "I våras kvalade laget till en europeisk turnering. När Noahs internet gick ner mitt i finalen spelade de andra fyra vidare utan att klaga, och efteråt skickade de honom en video från segern.",
         ],
         level2: [
+          "Föräldrarna ändrade sig",
           "Noahs föräldrar var först tveksamma till hur mycket tid han lade på spelet, men ändrade sig när de hörde honom planera taktik på flytande engelska.",
         ],
         level3: [
+          "Noah om vännerna",
           "– Folk tror att man blir ensam av att spela. För mig är det tvärtom. Det här är mina bästa vänner, även om jag aldrig har kramat någon av dem, säger Noah.",
         ],
         glossary: [{ term: "kvala", meaning: "ta sig vidare till en större tävling" }],
       },
       // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
       pause: {
-        show: 2,
+        show: 3,
         kind: "predict",
         category: "mellan_raderna",
         prompt: "Vad tror du att texten berättar sedan?",
@@ -619,13 +693,19 @@ export const DEL2: PartDefinition = {
       recallText: {
         title: "Natten före releasen",
         source: "Reportage",
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
         paragraphs: [
+          "Ett nytt spel släpps vid midnatt. Utanför butiken väntar de som inte vill vänta längre.",
           "Kön utanför spelbutiken ringlar sig runt hörnet. Det är minus fem grader, men ingen verkar bry sig. Någon har tagit med en termos varm choklad som går runt i kön.",
           "Ella, 14, har stått här sedan klockan åtta på kvällen. I fickan har hon pengarna hon har tjänat på att rasta grannens hund i tre månader.",
           "När dörrarna öppnas vid midnatt är det hon som får den första kartongen.",
         ],
-        level2: ["Expediten räcker över spelet och säger att hon har stått i kö längst av alla."],
+        level2: [
+          "Först i kön",
+          "Expediten räcker över spelet och säger att hon har stått i kö längst av alla.",
+        ],
         level3: [
+          "Inte samma sak hemma",
           "Hade hon inte kunnat ladda ner spelet hemma i stället? Jo. Men då hade det inte varit samma sak, förklarar hon och kramar kartongen hårt mot jackan.",
         ],
       },
@@ -660,18 +740,47 @@ export const DEL2: PartDefinition = {
         practice: "Min text handlade om sömn. Din handlar om något annat, men du läser den på samma sätt: vargen, som har kommit tillbaka till Sverige.",
         recall: "Du läste nyss om vargen. Nästa text handlar också om ett vilt djur nära människor: en igelkott i en trädgård.",
       },
+      picture: picture(
+        "mellan_raderna",
+        "Hur ser det ut i slutet av texten? Vilken bild stämmer?",
+        [
+          "Turister fotograferar vargar mitt på dagen i en djurpark.",
+          "Turister jagar varg i skogen på natten.",
+          "Turister står tysta i halvmörkret och lyssnar efter vargarnas yl.",
+        ],
+        2,
+        "höra vargarna yla i skymningen",
+      ),
       practiceText: {
         title: "Vargen som kom tillbaka",
+        theme: "Texten handlar om vargen, ett djur som människor har väldigt olika känslor för. Fundera på vad du själv tänker när du hör ordet varg.",
+        know: {
+          about: "vargar",
+          options: [
+            "Vargen är ett rovdjur som lever i flock.",
+            "Vargar kan ta får och andra tamdjur.",
+            "Det har funnits varg i Sverige länge.",
+          ],
+        },
+        questions: [
+          { text: "Hur många vargar finns det i Sverige nu?", answer: "i dag finns det några hundra i landet" },
+          { text: "Varför var vargen borta?", answer: "var vargen nästan utrotad" },
+          { text: "Är vargen farlig för andra djur?", answer: "hittade jag tre döda lamm" },
+        ],
         source: "Reportage",
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
         paragraphs: [
+          "Vargen var nästan borta från Sverige. Nu hörs den i skogarna igen.",
           "Under stora delar av 1900-talet var vargen nästan utrotad i Sverige. Men i början av 1980-talet vandrade några vargar in från Finland och Ryssland, och i dag finns det några hundra i landet.",
           "Fårbonden Karin har satt upp ett nytt elstängsel runt hagen. – Förra sommaren hittade jag tre döda lamm. Sedan dess sover jag dåligt, säger hon.",
           "Samtidigt åker turister långt för att få höra vargarna yla i skymningen.",
         ],
         level2: [
+          "Två bilder av vargen",
           "För Karin är vargen ett hot mot det hon lever av. För turisterna är den en symbol för vild natur.",
         ],
         level3: [
+          "Politikerna i mitten",
           "Politikerna står mitt emellan. Hur många vargar ska Sverige ha, och vem ska bära kostnaden när vargen tar tamdjur? Frågan har delat landsbygd och stad i flera decennier.",
         ],
         glossary: [
@@ -681,7 +790,7 @@ export const DEL2: PartDefinition = {
       },
       // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
       pause: {
-        show: 1,
+        show: 2,
         kind: "predict",
         category: "mellan_raderna",
         prompt: "Vad tror du att texten berättar sedan?",
@@ -861,15 +970,19 @@ export const DEL2: PartDefinition = {
       recallText: {
         title: "Igelkotten i trädgården",
         source: "Reportage",
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
         paragraphs: [
+          "Varje kväll får familjen Berg besök i trädgården. Ali, 12, vill att gästen ska trivas.",
           "Varje kväll vid niotiden prasslar det i rabatten hos familjen Berg. Tolvårige Ali ligger på magen i gräset med en ficklampa som har rött filter.",
           "– Om man lyser med vanligt ljus springer den, viskar han.",
           "Igelkotten har han döpt till Sixten. Ali har ställt ut ett fat med kattmat och grävt ett litet hål under staketet, så att Sixten kan ta sig mellan trädgårdarna.",
         ],
         level2: [
+          "Färre igelkottar",
           "Igelkottarna har blivit färre i Sverige, bland annat för att trädgårdar har blivit mer inhägnade och städade.",
         ],
         level3: [
+          "Klassen följer efter",
           "I skolan har Ali hållit en redovisning om igelkottar. Efteråt grävde tre klasskamrater egna hål under sina staket. – Det känns som att Sixten har fått fler vägar att gå, säger Ali.",
         ],
       },
@@ -895,6 +1008,280 @@ export const DEL2: PartDefinition = {
             "Eleven drar slutsatsen att Ali bryr sig mycket om/är omtänksam mot/fascinerad av igelkotten och stöder det med ledtrådar (varje kväll, rött ljus för att inte skrämma, viskar, har döpt den, ställer ut mat, gräver hål under staketet).",
           fallbackFeedback:
             "Leta efter vad Ali GÖR för igelkotten. Vad säger det om hans känslor?",
+        },
+      ],
+    },
+    musik: {
+      thread: {
+        practice: "Min text handlade om tonåringar och sömn. Din handlar också om en tonåring: Liv, som spelar trummor i ett band.",
+        recall: "Du läste nyss om Livs band. Nästa text handlar också om ett band: tre nior som spelar på ett äldreboende.",
+      },
+      picture: picture(
+        "mellan_raderna",
+        "Hur såg det ut under första låten? Vilken bild stämmer med texten?",
+        [
+          "Bandet står vänt mot publiken och vinkar.",
+          "Liv sitter ensam kvar bakom scenen.",
+          "Hela bandet spelar med ryggen mot publiken.",
+        ],
+        2,
+        "med ryggen mot publiken",
+      ),
+      practiceText: {
+        title: "Trummisen som ville ställa in",
+        theme: "Texten handlar om en trummis som blev så nervös att hon ville ställa in. Du behöver inte kunna spela något. Det handlar om att våga när andra tittar.",
+        know: {
+          about: "att uppträda inför andra",
+          options: [
+            "Det är vanligt att bli nervös innan man ska uppträda.",
+            "I ett band har alla sin egen uppgift.",
+            "Trummisen håller takten åt de andra.",
+          ],
+        },
+        questions: [
+          { text: "Varför ville trummisen ställa in?", answer: "Jag mådde illa bara jag tänkte på alla som skulle titta" },
+          { text: "Vem hjälpte henne?", answer: "Det var basisten Omar som svarade först" },
+          { text: "Hur gick det till slut?", answer: "Tre låtar senare stod Liv upp och bugade" },
+        ],
+        source: "Reportage",
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
+        paragraphs: [
+          "Liv kan varje trumslag utantill. Ändå ville hon ställa in sin första spelning.",
+          "Liv, 14, har spelat trummor i fyra år. Varje onsdag repar hon med sitt band i ett garage, och där sitter varje slag.",
+          "Kvällen före skolkonserten skrev hon ändå till de andra att hon inte kunde vara med. – Jag mådde illa bara jag tänkte på alla som skulle titta, berättar hon.",
+          "Det var basisten Omar som svarade först. Han föreslog att bandet skulle ställa sig med ryggen mot publiken under första låten, precis som i garaget. Tre låtar senare stod Liv upp och bugade.",
+        ],
+        level2: [
+          "Fyra spelningar till",
+          "Sedan dess har bandet spelat fyra gånger till, och det är Liv som räknar in varje låt.",
+        ],
+        level3: [
+          "Liv om nervositeten",
+          "– Nervositeten försvinner inte. Men nu vet jag att den går över efter första låten, och att jag inte står där ensam, säger Liv.",
+        ],
+        glossary: [{ term: "repar", meaning: "övar tillsammans i ett band" }],
+        expressions: [{ phrase: "sitter varje slag", meaning: "blir varje slag rätt" }],
+      },
+      // Stopp mitt i texten: eleven gissar vad som kommer och visar vad gissningen bygger på
+      pause: {
+        show: 3,
+        kind: "predict",
+        category: "mellan_raderna",
+        prompt: "Vad tror du händer sedan?",
+        say: "Stopp! Här pausar vi mitt i texten. Vad tror du händer sedan?",
+        options: [
+          "Bandet spelar utan trummis.",
+          "Någon i bandet hittar ett sätt att hjälpa Liv.",
+          "Konserten ställs in.",
+        ],
+        right: 1,
+        hit: "Din gissning stämde. Du läste ledtrådarna rätt.",
+        miss: "Texten tog en annan väg än du trodde. Det händer vana läsare också.",
+      },
+      practice: [
+        {
+          kind: "choice",
+          category: "pa_raderna",
+          prompt: "Klicka på meningen i texten där det står hur länge Liv har spelat trummor.",
+          click: true,
+          options: [
+            { id: "A", text: "I två år", isCorrect: false },
+            { id: "B", text: "I fyra år", isCorrect: true },
+            { id: "C", text: "I sex år", isCorrect: false },
+          ],
+          correctFeedback: "Rätt! Där står det ordagrant. Du sökläste på raderna.",
+          incorrectFeedback: "Svaret står i första meningen efter ingressen. Sökläs efter en siffra.",
+          hint: {
+            text: "Sökläs efter en siffra i början av texten.",
+            highlight: "har spelat trummor i fyra år",
+          },
+        },
+        // Edda har fel: eleven kontrollerar hennes svar mot texten
+        {
+          kind: "click",
+          category: "pa_raderna",
+          prompt: "Edda säger: Liv ville ställa in för att hon inte kunde låtarna. Klicka på en mening som visar att hon har fel.",
+          say: "Nu testar du mig. Jag säger: Liv ville ställa in för att hon inte kunde låtarna. Hitta en mening som visar att jag har fel.",
+          need: 1,
+          items: [
+            { phrase: "där sitter varje slag", kind: "Beviset" },
+            { phrase: "Liv kan varje trumslag utantill", kind: "Beviset" },
+          ],
+          miss: "Den meningen säger inte emot mig. Leta efter hur bra Liv kan låtarna.",
+          done: {
+            board: "Du hittade beviset.",
+            say: "Där fick du mig. Liv kan varje slag. Det var något annat som stoppade henne. Så kontrollerar man ett svar mot texten.",
+          },
+        },
+        {
+          kind: "choice",
+          category: "mellan_raderna",
+          prompt: "Läs MELLAN raderna: Varför föreslog Omar att bandet skulle stå med ryggen mot publiken?",
+          options: [
+            { id: "A", text: "För att publiken inte skulle känna igen dem.", isCorrect: false },
+            { id: "B", text: "För att ljudet blir bättre så.", isCorrect: false },
+            {
+              id: "C",
+              text: "För att Liv skulle slippa se alla som tittade och känna sig som i garaget.",
+              isCorrect: true,
+            },
+          ],
+          correctFeedback:
+            "Rätt! Texten säger inte varför, men du kopplade ihop förslaget med det Liv var rädd för.",
+          incorrectFeedback:
+            "Rätt svar är C. Koppla ihop förslaget med att Liv mådde illa av tanken på alla som skulle titta.",
+          hint: {
+            text: "Texten säger inte rakt ut varför. Vad var det Liv var rädd för, och var brukar hon känna sig säker?",
+            highlight: "precis som i garaget",
+          },
+        },
+        {
+          kind: "free",
+          category: "mellan_raderna",
+          prompt:
+            "Vilken slutsats kan man dra om vad bandet betyder för Liv? Stöd ditt svar med något ur texten.",
+          placeholder: "Jag drar slutsatsen att ... eftersom ...",
+          rubric:
+            "Eleven drar slutsatsen att bandet är ett stöd för Liv och gör att hon vågar det hon inte hade klarat ensam. Stöd i texten: Omar svarade först, bandet ställde sig med ryggen mot publiken för hennes skull, och tre låtar senare stod hon upp och bugade.",
+          remodel:
+            {
+              say: "Jag tittar på vad de andra gör när Liv vill ställa in. Omar svarar först, och hela bandet vänder ryggen mot publiken för hennes skull. Tre låtar senare bugar hon. Min slutsats är att bandet gör att Liv vågar det hon inte hade klarat ensam.",
+              points: [
+                { label: "Omar svarar direkt", highlight: "Det var basisten Omar som svarade först" },
+                { label: "Bandet ställer upp", highlight: "med ryggen mot publiken" },
+                { label: "Liv vågar", highlight: "Tre låtar senare stod Liv upp och bugade" },
+              ],
+            },
+          // Ledtrådspussel: eleven hittar två olika ledtrådar och drar sedan slutsatsen själv
+          pick: {
+            prompt: "Vad betyder bandet för Liv? Klicka på två olika ledtrådar i texten.",
+            need: 2,
+            conclude: [
+              { text: "Bandet tycker att Liv är för nervös för att vara med.", right: false },
+              { text: "Bandet gör att Liv vågar det hon inte hade klarat ensam.", right: true },
+              { text: "Liv vill egentligen sluta spela trummor.", right: false },
+            ],
+            items: [
+              { phrase: "Det var basisten Omar som svarade först", kind: "Bandet ställer upp" },
+              { phrase: "med ryggen mot publiken", kind: "Bandet hittar en lösning" },
+              { phrase: "Tre låtar senare", kind: "Liv vågar" },
+            ],
+            miss: "Den meningen handlar inte om bandet och Liv. Leta efter vad de andra gör, och vad som händer med Liv.",
+            done: {
+              board: "Ledtrådarna blev en slutsats.",
+              say: "Omar svarade direkt, bandet vände sig om för hennes skull, och till slut stod Liv upp och bugade. Det står aldrig att bandet betyder mycket för henne. Det syns i vad de gör.",
+            },
+          },
+          hint: {
+            text: "Titta på vad de andra i bandet gör när Liv vill ställa in. Vad säger det?",
+            highlight: "Det var basisten Omar som svarade först",
+          },
+          fallbackFeedback: "Bra försök! Titta på vad bandet gör för Liv, och vad som händer med henne efteråt.",
+        },
+      ],
+      // Ur minnet: texttyp från del 1, utan stöd
+      flashback: {
+        kind: "choice",
+        category: "texttyp",
+        prompt: "Vad vill den här texten mest?",
+        options: [
+          { id: "A", text: "Få läsaren att börja spela trummor.", isCorrect: false },
+          { id: "B", text: "Berätta om något som hände och hur det gick, utan att kräva något.", isCorrect: true },
+          { id: "C", text: "Lära läsaren hur man ordnar en skolkonsert.", isCorrect: false },
+        ],
+        correctFeedback: "Rätt. Texten berättar och låter Liv själv komma till tals, men den kräver ingenting. Den frågan kom utan förvarning, och du plockade fram det själv.",
+        incorrectFeedback: "Texten berättar och låter Liv själv komma till tals, men den kräver ingenting. Den vill visa, inte påverka. Den frågan kom utan förvarning, och du plockade fram det själv.",
+      },
+      // Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är
+      which: {
+        kind: "which",
+        prompt: "Vilken läsare behövs?",
+        say: "Nu svarar du inte på frågorna. Du säger bara vilken läsare som behövs för att svara.",
+        readers: ["journalisten", "detektiven", "pusslaren"],
+        questions: [
+          { text: "Vilken dag repar bandet?", reader: "detektiven" },
+          { text: "Vill texten berätta eller övertyga?", reader: "journalisten" },
+          { text: "Varför ville Omar hjälpa Liv?", reader: "pusslaren" },
+        ],
+        done: {
+          board: "Rätt läsare till varje fråga.",
+          say: "Du avgjorde själv vilken sorts fråga det var. Det är du som väljer hur du läser.",
+        },
+      },
+      // En text till, om återkallningen inte höll: då tränar eleven en gång till med stöd
+      bonus: {
+        text: {
+          title: "Solot på torget",
+          source: "Reportage",
+          paragraphs: [
+            "Om tio minuter ska kören sjunga på torget. Maja, 15, står längst bak och håller notbladet så hårt att det bucklar sig.",
+            "Hon har fått körens enda solo. Körledaren nickar åt henne, men Maja tittar ner i marken.",
+            "När hon har sjungit klart står hon kvar med slutna ögon. Först när applåderna kommer ser hon upp, och då ler hon.",
+          ],
+        },
+        tasks: [
+          {
+            kind: "click",
+            category: "pa_raderna",
+            prompt: "Edda säger: Maja står längst fram i kören. Klicka på meningen som visar att hon har fel.",
+            say: "Jag säger: Maja står längst fram i kören. Hitta meningen som visar att jag har fel.",
+            need: 1,
+            items: [{ phrase: "längst bak", kind: "Beviset" }],
+            miss: "Den meningen säger inte emot mig. Läs en gång till och leta efter det som inte stämmer med det jag sa.",
+            done: { board: "Du hittade beviset.", say: "Där fick du mig. Maja står längst bak." },
+          },
+          {
+            kind: "free",
+            category: "mellan_raderna",
+            prompt: "Vad kan man förstå om vad Maja kände före och efter sitt solo? Stöd din slutsats med ledtrådar ur texten.",
+            placeholder: "Jag drar slutsatsen att ... eftersom det står att ...",
+            rubric: "Eleven drar slutsatsen att Maja var nervös/rädd före solot och lättad/glad/stolt efteråt. Ledtrådar före: håller notbladet så hårt att det bucklar sig, står längst bak, tittar ner i marken. Efter: står kvar med slutna ögon, ser upp när applåderna kommer, ler.",
+            hint: { text: "Titta på vad Maja gör med notbladet innan hon ska sjunga.", highlight: "håller notbladet så hårt" },
+            fallbackFeedback: "Leta efter vad Maja GÖR före och efter solot. Vad säger det om vad hon känner?",
+          },
+        ],
+      },
+      recallText: {
+        title: "Spelningen på Solgården",
+        source: "Reportage",
+        layout: { 0: "ingress", 4: "underrubrik", 6: "underrubrik" },
+        paragraphs: [
+          "En lördag i månaden packar tre nior sina gitarrer. Publiken sitter redan och väntar.",
+          "Klockan är strax före två, och i matsalen på äldreboendet Solgården står stolarna i rader. Elias, 15, stämmer gitarren för tredje gången.",
+          "Här spelar bandet bara låtar från 1960-talet. De har övat in dem särskilt, efter en önskelista som sitter på anslagstavlan.",
+          "När den första låten börjar sjunger en dam på första raden med i varje ord.",
+        ],
+        level2: [
+          "Började som ett skolarbete",
+          "Det började som ett skolarbete i åttan. När arbetet var klart fortsatte bandet att komma ändå.",
+        ],
+        level3: [
+          "Elias om publiken",
+          "– På en vanlig spelning tittar folk i mobilen. Här tittar alla på oss. Det är nog den bästa publik vi har haft, säger Elias.",
+        ],
+      },
+      recall: [
+        {
+          kind: "choice",
+          category: "pa_raderna",
+          prompt: "Vilka låtar spelar bandet på Solgården?",
+          options: [
+            { id: "A", text: "Låtar som de har skrivit själva", isCorrect: false },
+            { id: "B", text: "Låtar från 1960-talet", isCorrect: true },
+            { id: "C", text: "Låtar som är nya i år", isCorrect: false },
+          ],
+          correctFeedback: "Rätt! Du hittade det på raderna utan stöd.",
+          incorrectFeedback: "Rätt svar är B: 'bara låtar från 1960-talet'. Läs noga vad som faktiskt står.",
+        },
+        {
+          kind: "free",
+          category: "mellan_raderna",
+          prompt:
+            "Vad kan man förstå om vad spelningarna på Solgården betyder för bandet? Stöd din slutsats med ledtrådar ur texten.",
+          rubric:
+            "Eleven drar slutsatsen att bandet tar spelningarna på allvar och bryr sig om publiken, och stöder det med ledtrådar (Elias stämmer gitarren för tredje gången, de har övat in låtarna särskilt, de följer en önskelista, de kommer en lördag i månaden; på högre nivå: de fortsatte fast skolarbetet var klart).",
+          fallbackFeedback:
+            "Leta efter vad bandet GÖR inför spelningen. Vad säger det om hur viktig den är för dem?",
         },
       ],
     },

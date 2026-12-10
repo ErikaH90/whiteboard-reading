@@ -108,7 +108,7 @@ export const FIGURE_FOR: Record<QuestionCategory, FigureId> = {
  */
 export function figureFor(step: LessonStep | undefined): Figure | null {
   // Kroken kommer före allt annat: figurerna presenteras först när de behövs
-  if (!step || step.phase !== "traning" || step.hook) return null;
+  if (!step || step.phase !== "traning" || step.hook || step.short) return null;
   if (!("category" in step.task) || step.task.kind === "think_aloud") return null;
   return FIGURES[FIGURE_FOR[step.task.category]];
 }

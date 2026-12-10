@@ -3,8 +3,10 @@ import { DEL2 } from "./content/del2-lasteknik";
 import { DEL3 } from "./content/del3-sammanfatta";
 import { DEL4 } from "./content/del4-resonera";
 import { DIAGNOS_TASKS, DIAGNOS_TEXT } from "./content/diagnos";
+import { READING_LOG } from "./content/logg";
 import { HOOKS } from "./content/start";
 import type {
+  ClickTask,
   Interest,
   LessonStep,
   Level,
@@ -23,6 +25,20 @@ export const INTERESTS: { id: Interest; label: string; image: string }[] = [
   { id: "sport", label: "Sport & träning", image: "/intressen/sport.jpg" },
   { id: "gaming", label: "Gaming & teknik", image: "/intressen/gaming.jpg" },
   { id: "natur", label: "Djur & natur", image: "/intressen/natur.jpg" },
+  { id: "musik", label: "Musik", image: "/intressen/musik.jpg" },
+];
+
+/**
+ * Intressen som ännu saknar egna texter. Eleven som väljer ett av dem läser
+ * texterna för det närmaste av de tre ovan, och Edda förbereder hen på temat
+ * före varje text.
+ */
+export const MORE_TOPICS: string[] = [
+  "Film och serier",
+  "Rymden och vetenskap",
+  "Historia",
+  "Samhälle och rättvisa",
+  "Mat och hälsa",
 ];
 
 export const CATEGORY_LABELS: Record<QuestionCategory, string> = {
@@ -72,15 +88,18 @@ export function plainText(text: ReadingText, level: Level): string {
  * Det som läses upp i ett steg. Vid ett stopp mitt i texten läses bara början,
  * och i steget efter stoppet läses resten.
  */
+/** Så många stycken som syns vid ett stopp mitt i texten. Annars syns hela texten. */
+export function shownAt(task: Task): number | undefined {
+  return task.kind === "predict" || task.kind === "click" ? task.show : undefined;
+}
+
 export function readPart(step: LessonStep, level: Level, previous?: LessonStep): string {
   if (!step.text) return "";
   const all = paragraphsFor(step.text, level);
-  if (step.task.kind === "predict") {
-    return [step.text.title, ...all.slice(0, step.task.show)].join("\n\n");
-  }
-  if (previous?.task.kind === "predict" && previous.textKey === step.textKey) {
-    return all.slice(previous.task.show).join("\n\n");
-  }
+  const shown = shownAt(step.task);
+  if (shown !== undefined) return [step.text.title, ...all.slice(0, shown)].join("\n\n");
+  const before = previous?.textKey === step.textKey ? shownAt(previous.task) : undefined;
+  if (before !== undefined) return all.slice(before).join("\n\n");
   return plainText(step.text, level);
 }
 
@@ -249,7 +268,8 @@ const SKIP_WARMUP_FROM: Level = 3;
  */
 export function isWarmup(steps: LessonStep[], index: number, profile: LearnerProfile): boolean {
   const step = steps[index];
-  if (!step || step.phase !== "traning" || step.task.kind !== "choice") return false;
+  if (!step || step.phase !== "traning") return false;
+  if (step.task.kind !== "choice" && step.task.kind !== "gist") return false;
   const category = step.task.category;
   if (profile[category].level < SKIP_WARMUP_FROM) return false;
   return steps
@@ -286,6 +306,12 @@ export function nextStepIndex(
 
 export type Preparation =
   | { kind: "predict"; say: string; options: string[]; right: number }
+  /** Temat: Edda berättar vad texten handlar om, när den inte handlar om elevens intresse. */
+  | { kind: "theme"; say: string; text: string; options: string[] }
+  /** Förkunskaper: eleven klickar på det hen redan känner igen. Inget är fel. */
+  | { kind: "know"; say: string; ask: string; options: string[] }
+  /** Egna frågor: eleven väljer en fråga att läsa efter. */
+  | { kind: "ask"; say: string; options: string[] }
   | {
       kind: "words";
       say: string;
@@ -299,8 +325,51 @@ export type Preparation =
 /** Stoppet tonas ut: från den här textnivån förbereder eleven sig själv. */
 const PREPARE_UP_TO: Level = 2;
 
-export function prepareFor(text: ReadingText, level: Level): Preparation | null {
-  if (level > PREPARE_UP_TO) return null;
+/**
+ * Stoppen före en text, i ordning: temat om texten ligger utanför elevens intresse, det eleven redan vet, sedan rubriken eller
+ * orden, och sist elevens egen fråga. `at` är vilket av stoppen som gäller.
+ */
+export function prepareFor(
+  text: ReadingText,
+  level: Level,
+  at = 0,
+  /** Elevens intresse, när texterna inte handlar om det. */
+  offTopic: string | null = null,
+): Preparation | null {
+  const stops: Preparation[] = [];
+  // Motståndet är störst när ämnet är främmande, så det här stoppet tonas inte bort
+  if (offTopic && text.theme) {
+    stops.push({
+      kind: "theme",
+      say: `Den här texten handlar inte om ${offTopic.toLowerCase()}, så jag berättar först vad den handlar om. ${text.theme}`,
+      text: text.theme,
+      options: [],
+    });
+  }
+  if (level <= PREPARE_UP_TO && text.know) {
+    const ask = `Vad vet du redan om ${text.know.about}?`;
+    stops.push({
+      kind: "know",
+      say: `Innan du läser: ${ask} Klicka på det du känner igen.`,
+      ask,
+      options: text.know.options,
+    });
+  }
+  const support = level <= PREPARE_UP_TO ? supportStop(text) : null;
+  if (support) stops.push(support);
+  // Frågan väljer eleven själv, så det stoppet tonas inte bort
+  if (text.questions?.length) {
+    stops.push({
+      kind: "ask",
+      say: `${stops.length ? "Titta" : "Innan du läser: titta"} på rubriken. Vilken fråga vill du ha svar på när du läser? Välj en.`,
+      options: text.questions.map((q) => q.text),
+    });
+  }
+  return stops[at] ?? null;
+}
+
+/** Stödet som tonas bort: förutspå utifrån rubriken, eller gå igenom ord och bildspråk. */
+function supportStop(text: ReadingText): Preparation | null {
   if (text.predict) {
     return {
       kind: "predict",
@@ -329,6 +398,43 @@ export function prepareFor(text: ReadingText, level: Level): Preparation | null 
   };
 }
 
+/**
+ * Hitta svaret på din egen fråga: eleven klickar på meningen där svaret står.
+ * `chosen` är false när eleven inte har valt någon fråga, till exempel i extra träning.
+ */
+export function answerTask(
+  text: ReadingText,
+  category: QuestionCategory,
+  index = 0,
+  chosen = false,
+): ClickTask | null {
+  const question = text.questions?.[index];
+  if (!question) return null;
+  const lead = chosen ? "Du ville veta" : "En fråga till texten";
+  return {
+    kind: "click",
+    category,
+    prompt: `${lead}: ${question.text} Klicka på meningen där du får svaret.`,
+    say: `${lead}: ${question.text} Klicka på meningen där du får svaret.`,
+    need: 1,
+    items: [{ phrase: question.answer, kind: "Svaret på frågan" }],
+    miss: "Där står inte svaret på frågan. Leta vidare.",
+    done: {
+      board: "Du läste med en fråga och hittade svaret.",
+      say: "Där står svaret. Den som har en fråga med sig när hen läser vet vad hen letar efter, och då fastnar texten bättre.",
+    },
+  };
+}
+
+/** Byter frågan i steget "hitta svaret" mot den eleven själv valde före läsningen. */
+export function withOwnQuestions(steps: LessonStep[], asked: Record<string, number>): LessonStep[] {
+  return steps.map((s) => {
+    const index = s.textKey ? asked[s.textKey] : undefined;
+    if (!s.id.endsWith("_fraga") || !s.text || index === undefined || s.task.kind !== "click") return s;
+    return { ...s, task: answerTask(s.text, s.task.category, index, true) ?? s.task };
+  });
+}
+
 /** Det Edda säger efter läsningen om elevens gissning. */
 export function predictionNote(text: ReadingText, guess: number | undefined): string | null {
   if (!text.predict || guess === undefined) return null;
@@ -336,6 +442,12 @@ export function predictionNote(text: ReadingText, guess: number | undefined): st
   return guess === right
     ? "Du gissade rätt om vad texten handlar om."
     : `Du gissade: ${options[guess]}. Texten handlar om: ${options[right].toLowerCase()}.`;
+}
+
+/** Samma ord, oavsett stor bokstav och skiljetecken. */
+export function sameWord(a: string, b: string): boolean {
+  const plain = (x: string) => x.toLowerCase().replace(/[^a-zåäöé]/g, "");
+  return plain(a) === plain(b);
 }
 
 /** Delar ett stycke i meningar, så att eleven kan klicka på en av dem. */
@@ -353,6 +465,41 @@ export function partCategories(part: number, interest: Interest): QuestionCatego
   const found = PARTS.find((p) => p.part === part)?.themes[interest].practice.map((t) => t.category);
   return [...new Set(found ?? [])];
 }
+
+/**
+ * De valbara uppgifterna: vad de heter och vad eleven gör i dem. Nyckeln är
+ * slutet på stegets id.
+ */
+export const OPTIONAL_TASKS: Record<string, { name: string; about: string }> = {
+  bild: { name: "Inre bilder", about: "Välj bilden som stämmer med texten." },
+  oklart: { name: "Svårt ord", about: "Red ut ett ord med hjälp av texten runt det." },
+  stycken: { name: "Nyckelord", about: "Klicka på nyckelorden i varje stycke." },
+  dra: { name: "Uppbyggnad och språk", about: "Dra korten till rätt hög." },
+  forsvara: { name: "Försvara", about: "Hitta stöd i texten för ett påstående." },
+  motivera: { name: "Motivera", about: "Säg varför skribenten har skrivit som hen har gjort." },
+  granska: { name: "Bedöm", about: "Granska något som Edda litar för mycket på." },
+};
+
+/** Så många av de valbara uppgifterna eleven gör. */
+export const OPTIONAL_PICK = 2;
+
+/** Från så här många valbara uppgifter får eleven välja. Är de färre gör eleven alla. */
+const MENU_FROM = 3;
+
+/**
+ * Var valet kommer i träningen: före uppgiften med det här numret, eller efter
+ * alla. I del 3 kommer det före det egna svaret, så att nyckelorden kan
+ * väljas innan eleven hittar kärnan.
+ */
+const MENU_AT: Record<number, number | "after"> = { 1: "after", 3: 2, 4: "after" };
+
+/** Tar bort de valbara uppgifter som eleven inte valde. Utan val står alla kvar. */
+export function withChoices(steps: LessonStep[], choices: Record<string, string[]>): LessonStep[] {
+  return steps.filter((s) => !s.optional || !choices[s.optional] || choices[s.optional].includes(s.id));
+}
+
+/** Lässtrategierna övas före den här uppgiften i träningen, så att rubrikparningen och valet ligger kvar. */
+const STRATEGIES_BEFORE = 2;
 
 /** Tankarna där eleven får gissa var Edda tittar, innan hon visar det. */
 export function guessableThoughts(task: ThinkAloudTask): number[] {
@@ -471,6 +618,12 @@ export function taskName(task: Task): string {
       return "Edda har fel";
     case "sort":
       return "Sortera meningar";
+    case "drag":
+      return "Dra till högen";
+    case "gist":
+      return "Stycke för stycke";
+    case "menu":
+      return "Välj uppgifter";
     case "match":
       return "Rubrik till stycke";
     case "predict":
@@ -677,11 +830,13 @@ export function buildSteps(interest: Interest): LessonStep[] {
 
     // Har intresset en egen modelltext används den, annars delens gemensamma
     const model = theme.model ?? part.model;
+    // Delens gemensamma modelltext handlar inte om elevens intresse: Edda säger först vad den handlar om
+    const primer = !theme.model && model.text.theme ? `${model.text.theme}\n\n` : "";
     // Edda börjar med syftet och kopplingen till det eleven redan kan
     const withBridge = (task: ThinkAloudTask): ThinkAloudTask => ({
       ...task,
       // Syftet först, sedan varför: vad eleven ska klara på nationella provet
-      intro: `${part.bridge} ${part.exam.say}\n\n${task.intro}`,
+      intro: `${part.bridge} ${part.exam.say}\n\n${primer}${task.intro}`,
     });
     // Har delen ett steg för det Edda gör innan hon läser kommer det först
     if (model.before) {
@@ -750,10 +905,61 @@ export function buildSteps(interest: Interest): LessonStep[] {
       });
     }
 
+    // Lässtrategierna kommer direkt efter läsningen: egen fråga, inre bilder, svåra ord
+    const strategy = (suffix: string, task: Task | null | undefined, optional?: string) => {
+      if (!task) return;
+      steps.push({
+        id: `${practiceKey}_${suffix}`,
+        bridge: theme.thread.practice,
+        part: p,
+        partTitle,
+        phase: "traning",
+        text: theme.practiceText,
+        textKey: practiceKey,
+        leveled: true,
+        optional,
+        task,
+      });
+    };
+    // De valbara uppgifterna på texten, i den ordning de görs
+    const pool = (
+      [
+        ["bild", theme.picture],
+        ["oklart", theme.clarify],
+        ["stycken", theme.gist],
+        ["dra", theme.drag],
+        ["forsvara", theme.defend],
+        ["motivera", theme.motivate],
+        ["granska", theme.review],
+      ] as [string, Task | undefined][]
+    ).filter(([, task]) => !!task);
+    // Finns det tillräckligt många väljer eleven själv vilka hen gör
+    const menuAt = pool.length >= MENU_FROM ? MENU_AT[p] : undefined;
+    const pushMenu = () => {
+      const menuId = `${practiceKey}_valj`;
+      strategy("valj", {
+        kind: "menu",
+        prompt: `Välj ${OPTIONAL_PICK} av ${pool.length} uppgifter.`,
+        say: `Nu väljer du själv. Här är ${pool.length} sätt att arbeta vidare med texten. Välj de ${OPTIONAL_PICK} du vill göra.`,
+        pick: OPTIONAL_PICK,
+        options: pool.map(([suffix]) => ({ id: `${practiceKey}_${suffix}`, ...OPTIONAL_TASKS[suffix] })),
+      });
+      for (const [suffix, task] of pool) strategy(suffix, task, menuId);
+    };
+    const first = theme.practice[0];
+    strategy("fraga", "category" in first ? answerTask(theme.practiceText, first.category) : null);
+
     // Klick- och sorteringsuppgifterna har egna id:n, så att frågornas nummer ligger fast
     const ownId = { match: "rubriker", click: "edda", sort: "sortera" } as const;
     let numbered = 0;
     theme.practice.forEach((task, at) => {
+      // Inre bilder och svåra ord kommer mitt i träningen, före det egna svaret
+      if (at === menuAt) pushMenu();
+      else if (at === STRATEGIES_BEFORE && menuAt === undefined) {
+        strategy("bild", theme.picture);
+        strategy("oklart", theme.clarify);
+        strategy("stycken", theme.gist);
+      }
       steps.push({
         id:
           task.kind === "choice" || task.kind === "free"
@@ -799,12 +1005,37 @@ export function buildSteps(interest: Interest): LessonStep[] {
         task,
       });
     };
+    // Dra till rätt hög: dragen eleven just har hittat sorteras i uppbyggnad och språk
+    if (menuAt === "after") pushMenu();
+    else if (menuAt === undefined) {
+      weave("dra", "traning", theme.drag);
+      // Signalorden: försvara något i texten, motivera ett val och bedöm kritiskt
+      weave("forsvara", "traning", theme.defend);
+      weave("motivera", "traning", theme.motivate);
+      weave("granska", "traning", theme.review);
+    }
     // En fråga till ur minnet, från en ännu äldre del
     weave("minne2", "repetition", theme.flashback2);
     // Två strategier i samma uppgift
     weave("kombo", "traning", theme.combo);
     // Eleven avgör själv vilken sorts fråga det är
     weave("vilken", "traning", theme.which);
+
+    // Fler sorters texter: några få rader var, sist i träningen
+    theme.more?.forEach((extra, i) =>
+      steps.push({
+        id: `del${p}_${interest}_typ${i + 1}_${extra.id}`,
+        bridge: `En ny sorts text: ${(extra.text.source ?? "").toLowerCase()}.`,
+        part: p,
+        partTitle,
+        phase: "traning",
+        text: extra.text,
+        textKey: `del${p}_${interest}_typ${i + 1}`,
+        leveled: false,
+        short: true,
+        task: extra.task,
+      }),
+    );
 
     theme.recall.forEach((task, i) =>
       steps.push({
@@ -819,6 +1050,22 @@ export function buildSteps(interest: Interest): LessonStep[] {
         task,
       }),
     );
+
+    // En av de nya texttyperna kommer tillbaka, på en kort text som eleven inte har läst
+    if (theme.recallMore) {
+      steps.push({
+        id: `${recallKey}_typ`,
+        bridge: "En kort text till, av en sort du mötte nyss.",
+        part: p,
+        partTitle,
+        phase: "aterkallning",
+        text: theme.recallMore.text,
+        textKey: `${recallKey}_typ`,
+        leveled: false,
+        short: true,
+        task: theme.recallMore.task,
+      });
+    }
 
     // Jämför med en text från en tidigare del: analys med koppling till andra texter
     const earlierText = theme.compare
@@ -874,6 +1121,18 @@ export function buildSteps(interest: Interest): LessonStep[] {
       task,
     }),
   );
+
+  // Läsloggen: fyra korta frågor om hur eleven själv läser, medan Edda rättar diagnosen
+  steps.push({
+    id: "logg",
+    part: 5,
+    partTitle: "Din läslogg",
+    phase: "resultat",
+    text: null,
+    textKey: null,
+    leveled: false,
+    task: READING_LOG,
+  });
 
   steps.push({
     id: "resultat",

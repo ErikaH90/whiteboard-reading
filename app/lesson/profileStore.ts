@@ -1,6 +1,7 @@
 import { START_PROFILE, type LearnerProfile, type Outcome } from "./flow";
 import { EMPTY_MAP, MAP_CATEGORIES, type MapLevel, type ReadingMap } from "./progress";
 import { HELPED, type Helped, type Weak } from "./effort";
+import { READING_LOG } from "./content/logg";
 import type { Interest, Level, QuestionCategory } from "./types";
 
 // ============================================================================
@@ -24,6 +25,8 @@ export type SavedProfile = {
   helped: Helped;
   /** Felmönster: hur ofta varje krav har saknats, per förmåga. */
   weak: Weak;
+  /** Läsloggen: elevens svar på frågorna om hur hen själv läser, per fråga. */
+  log: Record<string, string>;
   /** Var eleven var i lektionen sist, så att hen kan fortsätta där. */
   resume: { stepId: string; part: number } | null;
   /** När eleven senast var i lektionen, i millisekunder. Styr frågorna från förra gången. */
@@ -38,11 +41,12 @@ export const EMPTY_PROFILE: SavedProfile = {
   longestText: 0,
   helped: {},
   weak: {},
+  log: {},
   resume: null,
   lastSeen: 0,
 };
 
-const INTERESTS: Interest[] = ["sport", "gaming", "natur"];
+const INTERESTS: Interest[] = ["sport", "gaming", "natur", "musik"];
 const OUTCOMES: Outcome[] = ["correct", "correct_with_support", "wrong"];
 
 function int(value: unknown, min: number, max: number, fallback: number): number {
@@ -95,6 +99,13 @@ export function parseProfile(raw: string | null | undefined): SavedProfile {
     }
     if (Object.keys(counts).length > 0) weak[c] = counts;
   }
+  // Läsloggen: bara svar som finns bland alternativen sparas
+  const logIn = (data.log ?? {}) as Record<string, unknown>;
+  const log: Record<string, string> = {};
+  for (const question of READING_LOG.questions) {
+    const answer = logIn[question.id];
+    if (question.options.some((o) => o.text === answer)) log[question.id] = answer as string;
+  }
   const resumeIn = data.resume as { stepId?: unknown; part?: unknown } | null | undefined;
   const resume =
     resumeIn && typeof resumeIn.stepId === "string" && /^[a-z0-9_]{1,60}$/.test(resumeIn.stepId)
@@ -108,6 +119,7 @@ export function parseProfile(raw: string | null | undefined): SavedProfile {
     longestText: int(data.longestText, 0, 100_000, 0),
     helped,
     weak,
+    log,
     resume,
     lastSeen: int(data.lastSeen, 0, 9_999_999_999_999, 0),
   };

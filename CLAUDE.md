@@ -28,6 +28,46 @@ Den övergripande ambitionen är att eleven stegvis ska utveckla en läsförmåg
 
 **Målet är inte att eleven ska bli bättre på att svara på AI-genererade frågor. Målet är att eleven ska bli en självständig, aktiv och reflekterande läsare som kan förstå, analysera, sammanfatta och resonera kring nya texter utan hjälp.**
 
+### Eddas målsättning: goda läsare
+
+Edda har som målsättning att skapa goda läsare som:
+
+- läser olika texter på olika sätt
+- läser aktivt
+- sätter tydliga mål och bedömer om läsningen motsvarar målet
+- tittar igenom texten innan de börjar läsa för att få syn på de delar som är mest relevanta för målet
+- försöker föregripa/förutspå vad som ska hända medan de läser
+- läser selektivt och tar under läsningens gång beslut om vad de ska läsa noga, vad de kan skumläsa, vad de kan hoppa över, vad de måste läsa om m.m.
+- ställer frågor om texten medan de läser
+- konstruerar mening och reviderar sina missuppfattningar längs med vägen under läsningen
+- försöker förstå och hitta förklaringar till sådant de inte förstår, som svåra ord m.m.
+- använder sina förkunskaper och referensramar för vad de redan vet när de börjar läsa
+- är medvetna om textens kontext och vad författarens syfte har varit.
+
+Vad den goda läsaren gör före, under och efter läsningen:
+
+**Före läsningen** – eleven:
+
+- aktiverar förkunskaper
+- förstår vad som är målet och avsikten med läsningen
+- väljer lämplig lässtrategi.
+
+**Under läsningen** – eleven:
+
+- är fokuserad och uppmärksam
+- kommer med antaganden och förslag
+- använder förklarande strategier när hen inte förstår
+- använder sammanhanget i texten för att förstå nya ord och uttryck
+- använder textens struktur för att förstå bättre
+- organiserar och kopplar ny information till tidigare information
+- kontrollerar sin egen förståelse.
+
+**Efter läsningen** – eleven:
+
+- reflekterar över vad hen har läst
+- uppfattar framgång som ett resultat av insats
+- sammanfattar det viktigaste.
+
 ---
 
 ## 2. Pedagogisk grundfilosofi
@@ -64,6 +104,34 @@ AI:n visar hur en uppgift kan lösas. Den ska:
 - förklara varför olika val görs.
 
 AI:n ska visa en pedagogiskt begriplig lösningsprocess. Den ska inte påstå att den visar sin privata, interna tankekedja.
+
+#### Lässtrategierna Edda visar när hon tänker högt
+
+Edda modellerar genom att tänka högt. Sett över kapitlen får hon inte missa att förklara hur eleven ska:
+
+- **förbereda läsningen**
+- **föregripa**, det vill säga förutspå vad som ska hända i texten, till exempel genom att titta på bilder och rubrik
+- **aktivera förkunskaper**: skapa kopplingar mellan gammal och ny information
+- **ställa frågor medan man läser**: eleven formulerar frågor om textens innehåll
+- **reda ut oklarheter**: eleven identifierar ord, meningar eller delar av texten som är svåra att förstå och försöker reda ut dem
+- **visualisera**: skapa inre bilder av det man läser
+- **göra inferenser**: läsa mellan raderna och tolka sådant som författaren inte skriver rakt ut, hitta samband och dra slutsatser
+- **fokusera på textens struktur och språkstilen**
+- **sammanfatta**: säga det viktigaste i texten med egna ord, vilket innebär att skilja central information från mindre viktiga detaljer
+- **utvärdera**: reflektera över textens innehåll.
+
+Strategierna ska tillsammans täcka de fyra läsprocesserna:
+
+- **leta information** i texten
+- **tolka och förstå** texten: hitta samband, dra slutsatser, utreda
+- **reflektera analytiskt** över innehållet. Eleverna ska tänka medan de läser, inte vara passiva. Det är mycket viktigt.
+- **reflektera kritiskt** över textens form och innehåll.
+
+Tre saker gäller för varje strategi:
+
+- Edda modellerar den genom att tänka högt.
+- Eleverna får öva på den.
+- Edda förklarar när och varför den kan användas.
 
 ### 2.2 Guidad träning
 
@@ -243,6 +311,8 @@ Nivåerna får inte bygga enbart på textlängd. Ta också hänsyn till ordförr
 ### Intresseanpassning
 
 I introduktionen väljer eleven intresseområden, till exempel sport, djur, natur, rymden, teknik, gaming, historia, musik, samhälle och vetenskap. AI:n ska successivt kunna bredda elevens intressen genom att introducera närliggande ämnen.
+
+Texterna ska verkligen väljas utifrån elevens intressen. Läsningen ska kopplas till verkliga situationer och intressen och kännas meningsfull.
 
 ### Anpassning efter resultat
 
@@ -448,9 +518,21 @@ Innehållstesterna kontrollerar bland annat: exakt ett rätt svar per flervalsfr
 ### Vad som finns
 
 - Fyra moment som vart och ett följer modellering (AI tänker högt med markeringar och ett bra exempel) → träna själv (ledtråd och en chans att förbättra svaret) → återkalla utan stöd (ny text och strategin ur minnet).
-- Tre intressen (sport, gaming, natur) och tre textnivåer, där högre nivåer lägger till stycken till grundtexten.
+- Fyra intressen med egna texter (sport, gaming, natur, musik) och tre textnivåer, där högre nivåer lägger till stycken till grundtexten.
 - Nivåregel: två rätt i rad utan stöd höjer nivån, ett fel sänker den.
 - En slutdiagnos med fem frågor som rättas efter inlämning och visas som en läsprofil.
+- Lässtrategierna övas på träningstexterna i del 2–4: förkunskaper före läsningen (del 2, 3, 4), en egen fråga som eleven sedan letar upp svaret på (del 2, 4), inre bilder (del 2, 3) och att reda ut ett svårt ord med hjälp av texten runt det (del 3, 4). Innehållet ligger i textens `know` och `questions` och i temats `picture` och `clarify`; hjälpfunktionerna finns i `app/lesson/content/strategier.ts`.
+- Eleven tänker medan hen läser: varje träningstext har ett stopp mitt i texten (temats `pause`). I del 2 gissar eleven fortsättningen, i del 1, 3 och 4 svarar hen med ett klick i texten. Stoppet i del 3 tränar selektiv läsning: vilken mening kan man läsa fort förbi när målet är att sammanfatta?
+- Uppbyggnad och språk i del 1: eleven drar kort med textens drag till två högar (temats `drag`, uppgiftstypen `drag`; på pekskärm trycker man på kortet och sedan på högen). Artiklarna i del 1 har ingress i grundtexten och får en underrubrik per högre textnivå (`layout` räknar stycken i den text eleven ser). Insändarna har ingen ingress.
+- Sammanfatta stycke för stycke (GIST) i del 3 (temats `gist`, uppgiftstypen `gist`): eleven tar ett stycke i taget, klickar på två eller tre nyckelord och jämför med Eddas. Ingenting skrivs och uppgiften bedöms inte. Den kommer före "Hitta kärnan", där eleven klickar på det viktigaste i varje stycke, och hoppas över från nivå 3 i förmågan.
+- Fler intressen i valet (`MORE_TOPICS` i `flow.ts`): film och serier, rymden och vetenskap, historia, samhälle och rättvisa, mat och hälsa. De saknar egna texter än så länge. Eleven väljer då det närmaste av de fyra textspåren, och Edda förbereder hen på temat före varje träningstext (textens `theme`, första stoppet före läsningen). Eddas gemensamma modelltexter i del 2–4 har också ett `theme` som hon säger till alla.
+- Fler sorters texter i del 1 (temats `more`, steg med `short: true`): sist i träningen läser eleven tre texter på några få rader var, en krönika, en recension och början på en novell. Novellen är kontrasten som visar vad sakprosa inte är. Till varje text klickar eleven på en mening där texttypen märks och väljer vad som utmärker den. Texterna visas direkt, utan förberedelse och lässpärr, och finns bara i en nivå.
+- De nya texttyperna kommer tillbaka i återkallningen i del 1 (temats `recallMore`): en kort krönika eller recension som eleven inte har läst, och ett val utan stöd. Källraden säger bara "Kort text", så att texttypen inte avslöjas.
+- Läsloggen (`app/lesson/content/logg.ts`, uppgiftstypen `reflect`, steget `logg`): fyra korta frågor om hur eleven själv läser, efter slutdiagnosen och före läsprofilen. Ett klick per fråga, inget svar är fel, och Edda svarar med ett råd. Svaren sparas i lärprofilen (`log`) och visas i läsprofilen.
+- Elevens val (uppgiftstypen `menu`, steget `_valj`, `withChoices` i `flow.ts`): i del 1, 3 och 4 visar Edda de valbara uppgifterna på träningstexten (inre bilder, svårt ord, nyckelord, uppbyggnad och språk, försvara, motivera, bedöm), och eleven väljer två. De andra hoppas över. Valbara steg har `optional` satt till valstegets id. I del 2 finns för få valbara uppgifter, så där görs alla. Valet sparas inte mellan besök.
+- Signalorden försvara, motivera och bedöm står först i tre sorters klickuppgifter. Försvara (temats `defend`, del 3 och 4): klicka på en mening som stöder ett påstående om texten. Motivera (temats `motivate`, del 1 och 4): visa ett val skribenten har gjort och välj varför det är skrivet så. Bedöm är granskningen nedan. I del 4 möter eleven alla tre.
+- Texterna byggs ut del för del: ingress i grundtexten i del 1, 2 och 4 (inte i del 3, där eleven själv ska sammanfatta), en underrubrik per högre textnivå i alla delar, och i del 4 en underrubrik redan i grundtexten.
+- Bedöm: eleven granskar texten i del 1, 3 och 4 (temats `review`): Edda litar för mycket på något, och eleven klickar på meningen hon bygger på och väljer varför man ska vara försiktig. Edda granskar själv när hon tänker högt i del 1 (vem skriver, vad får jag inte veta?) och del 4 (hur starkt är belägget?).
 
 ### Skillnader mot specifikationen (att bygga vidare på)
 
@@ -459,10 +541,10 @@ Innehållstesterna kontrollerar bland annat: exakt ett rätt svar per flervalsfr
 | Fem faser: guidad och självständig träning är separata | Guidad och självständig träning är sammanslagna i "Träna själv" |
 | Befästa kunskap i en ny text | Befästning sker genom att återkalla strategin ur minnet, utan text |
 | Läsa *bortom* raderna | Bara på och mellan raderna |
-| Moment 1: struktur, avsändare/mottagare, fakta/åsikt | Främst texttyp och syfte |
+| Moment 1: struktur, avsändare/mottagare, fakta/åsikt | Texttyp, syfte, fakta/åsikt och drag i uppbyggnad och språk. Mottagare och faktarutor saknas |
 | Svarstrappan: svara, belägg, förklara, fördjupa | Påstående, belägg, förklaring, följd, andra sidan (motsvarar i stort, men namnen behöver bytas) |
 | Fem textnivåer som inte bara bygger på längd | Tre nivåer som främst skiljer sig i längd |
-| 10 intressen som breddas successivt | 3 intressen |
+| 10 intressen som breddas successivt | 4 intressen med egna texter, och 5 till som går att välja men som lånar texterna från ett av de fyra |
 | Slutdiagnos med 12–16 frågor | 5 frågor, text på 375 ord |
 | Separat AI-handledare i konversationsyta | Kommentarer direkt på whiteboarden |
 | Elevprofil som sparas mellan inloggningar | Allt tillstånd ligger i minnet och försvinner vid omladdning |

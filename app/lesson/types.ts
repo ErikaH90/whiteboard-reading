@@ -10,7 +10,7 @@ export type QuestionCategory =
   | "resonera";
 
 /** Elevens valda intresse – styr vilka texter som används i del 1–4. */
-export type Interest = "sport" | "gaming" | "natur";
+export type Interest = "sport" | "gaming" | "natur" | "musik";
 
 /**
  * Textnivå. Nivå 1 = kort grundtext med ordförklaringar.
@@ -46,7 +46,10 @@ export type ReadingText = {
   signature?: string;
   /** Ordförklaringar – visas bara på nivå 1 när stöd är tillåtet. */
   glossary?: { term: string; meaning: string }[];
-  /** Textens layout: vilka stycken i grundtexten som är ingress eller underrubrik. */
+  /**
+   * Textens layout: vilka stycken som är ingress eller underrubrik. Numren
+   * räknas i den text eleven ser, så stycken efter grundtexten hör till nivå 2 och uppåt.
+   */
   layout?: Record<number, "ingress" | "underrubrik">;
   /**
    * Förutspå: innan eleven läser gissar hen utifrån rubriken vad texten
@@ -57,6 +60,21 @@ export type ReadingText = {
   expressions?: { phrase: string; meaning: string }[];
   /** Bild som hör till texten, med bildtext. */
   image?: { src: string; alt: string; caption?: string };
+  /**
+   * Eddas förberedelse på temat: vad texten handlar om och varför den angår
+   * eleven. Sägs före läsningen när texten inte handlar om elevens eget intresse.
+   */
+  theme?: string;
+  /**
+   * Aktivera förkunskaper: innan eleven läser klickar hen på det hen redan
+   * känner igen om ämnet. Inget är fel, så det bedöms inte.
+   */
+  know?: { about: string; options: string[] };
+  /**
+   * Egna frågor: innan eleven läser väljer hen en fråga att läsa efter. `answer`
+   * är en fras ur meningen i grundtexten där svaret står.
+   */
+  questions?: { text: string; answer: string }[];
 };
 
 /** En liten AI-stöttning: tips på tavlan + markering i texten. */
@@ -140,6 +158,8 @@ export type PickSpec = {
    * slutsats de leder till. Exakt en stämmer.
    */
   conclude?: { text: string; right: boolean }[];
+  /** Frågan som står ovanför slutsatserna. Annars "Vilken slutsats kan du dra?". */
+  concludeAsk?: string;
 };
 
 /**
@@ -149,6 +169,11 @@ export type PickSpec = {
 export type ClickTask = PickSpec & {
   kind: "click";
   category: QuestionCategory;
+  /**
+   * Stopp mitt i texten: bara så här många stycken av grundtexten syns, och
+   * eleven läser resten när hen har klickat.
+   */
+  show?: number;
   /** Det Edda säger innan uppgiften. */
   say?: string;
   done: { board: string; say: string };
@@ -169,6 +194,43 @@ export type SortTask = {
   /** Det som står i rutan när eleven väljer fel hög. */
   wrong: string;
   /** Det som står och sägs när allt är sorterat. */
+  done: { board: string; say: string };
+};
+
+/**
+ * Dra till rätt hög: eleven drar ett kort i taget till en av två högar, till
+ * exempel textens uppbyggnad eller språk. På pekskärm går det också att
+ * trycka på kortet och sedan på högen.
+ */
+export type DragTask = {
+  kind: "drag";
+  category: QuestionCategory;
+  prompt: string;
+  /** Det Edda säger innan uppgiften. */
+  say: string;
+  piles: [string, string];
+  /** Korten. `phrase` är stället i grundtexten som kortet handlar om, om det finns ett. */
+  cards: { label: string; phrase?: string; pile: 0 | 1 }[];
+  /** Det som står i rutan när kortet hamnar i fel hög. */
+  wrong: string;
+  /** Det som står och sägs när alla kort ligger rätt. */
+  done: { board: string; say: string };
+};
+
+/**
+ * Stycke för stycke (GIST): eleven tar ett stycke i taget och klickar på
+ * nyckelorden i det. Ingenting skrivs. Uppgiften bedöms inte: eleven jämför
+ * sina nyckelord med Eddas, och hittar sedan kärnan i nästa uppgift.
+ */
+export type GistTask = {
+  kind: "gist";
+  category: QuestionCategory;
+  prompt: string;
+  /** Det Edda säger innan uppgiften. */
+  say: string;
+  /** Eddas nyckelord för varje stycke i grundtexten, i styckenas ordning. */
+  keywords: string[][];
+  /** Det som står och sägs när alla stycken är klara. */
   done: { board: string; say: string };
 };
 
@@ -291,6 +353,35 @@ export type ThinkAloudTask = {
   summary: string;
 };
 
+/**
+ * Läsloggen: korta frågor om hur eleven själv läser. Ett klick per fråga,
+ * inget svar är fel, och Edda svarar med ett råd.
+ */
+export type ReflectTask = {
+  kind: "reflect";
+  prompt: string;
+  /** Det Edda säger innan första frågan. */
+  say: string;
+  questions: { id: string; ask: string; options: { text: string; reply: string }[] }[];
+  /** Det som står och sägs när alla frågor är besvarade. */
+  done: { board: string; say: string };
+};
+
+/**
+ * Elevens val: Edda visar de valbara uppgifterna på texten, och eleven väljer
+ * vilka hen vill göra. De andra hoppas över.
+ */
+export type MenuTask = {
+  kind: "menu";
+  prompt: string;
+  /** Det Edda säger innan valet. */
+  say: string;
+  /** Så många uppgifter eleven väljer. */
+  pick: number;
+  /** Uppgifterna att välja mellan. `id` är stegets id. */
+  options: { id: string; name: string; about: string }[];
+};
+
 export type InterestTask = { kind: "interest"; prompt: string };
 export type ResultTask = { kind: "result" };
 /** Läskartan som visas när en del är klar. */
@@ -301,12 +392,16 @@ export type Task =
   | MatchTask
   | ClickTask
   | SortTask
+  | DragTask
+  | GistTask
   | PredictTask
   | WhichTask
   | OrderTask
   | FreeTask
   | ThinkAloudTask
   | InterestTask
+  | MenuTask
+  | ReflectTask
   | MapTask
   | ResultTask;
 
@@ -327,8 +422,11 @@ export type ThemeContent = {
    */
   model?: PartDefinition["model"];
   practiceText: ReadingText;
-  /** Stopp mitt i texten: eleven läser början och gissar vad som kommer sedan. */
-  pause?: PredictTask;
+  /**
+   * Stopp mitt i texten: eleven läser början och tänker till innan hen läser
+   * resten. Antingen gissar hen fortsättningen, eller så svarar hen med ett klick i texten.
+   */
+  pause?: PredictTask | ClickTask;
   practice: PracticeTask[];
   /**
    * Ur minnet: en fråga av en sort från en tidigare del, som kommer utan
@@ -340,8 +438,32 @@ export type ThemeContent = {
    * då tar Edda ett kliv fram och eleven tränar en gång till med stöd innan nästa kapitel.
    */
   bonus?: { text: ReadingText; tasks: (ClickTask | FreeTask)[] };
+  /**
+   * Återkallning av en av de nya texttyperna: en kort krönika eller recension
+   * som eleven inte har läst, och ett val utan stöd.
+   */
+  recallMore?: { text: ReadingText; task: ChoiceTask };
   /** En andra fråga ur minnet, från en ännu äldre del. Kommer sist i träningen. */
   flashback2?: ChoiceTask;
+  /**
+   * Fler sorters texter: några få rader av en ny texttyp, med en klickuppgift
+   * till varje. `id` blir slutet på stegets id.
+   */
+  more?: { id: string; text: ReadingText; task: ClickTask }[];
+  /** Stycke för stycke: eleven klickar på nyckelorden i ett stycke i taget, innan hen hittar kärnan. */
+  gist?: GistTask;
+  /** Dra till rätt hög: textens drag sorteras i uppbyggnad och språk. */
+  drag?: DragTask;
+  /** Försvara: eleven klickar på en mening som stöder ett påstående om texten. */
+  defend?: ClickTask;
+  /** Motivera: eleven visar ett val skribenten har gjort och väljer varför det är skrivet så. */
+  motivate?: ClickTask;
+  /** Bedöm: eleven visar vad ett för säkert påstående bygger på och varför man ska vara försiktig. */
+  review?: ClickTask;
+  /** Inre bilder: eleven väljer bilden som stämmer med texten och visar var den står. */
+  picture?: ChoiceTask;
+  /** Reda ut ett svårt ord: eleven klickar på ledtråden i texten och väljer vad ordet betyder. */
+  clarify?: ClickTask;
   /** Kombinera strategier: först hitta på raderna, sedan tolka mellan raderna. */
   combo?: ClickTask;
   /** Vilken läsare behövs? Eleven avgör själv vilken sorts fråga det är. */
@@ -397,6 +519,13 @@ export type LessonStep = {
   compareWith?: ReadingText;
   /** Extra träning som eleven själv har valt från läskartan. */
   extra?: boolean;
+  /**
+   * Valbar uppgift: id:t på steget där eleven väljer. Uppgiften hoppas över om
+   * eleven inte valde den.
+   */
+  optional?: string;
+  /** En text på några få rader: den visas direkt, utan förberedelse och lässpärr. Ingen figur visas. */
+  short?: boolean;
   /** Kroken: lektionens allra första uppgift, före all förklaring. Ingen figur visas. */
   hook?: boolean;
   /** Eleven får välja om hen tar den här uppgiften eller nästa först. Båda görs. */

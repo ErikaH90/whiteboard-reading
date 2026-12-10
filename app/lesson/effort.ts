@@ -152,6 +152,12 @@ export function whyWorthIt(task: Task): string {
         : "Den som kan kontrollera ett påstående mot texten blir svår att lura.";
     case "sort":
       return "Den som ser skillnad på fakta och åsikt blir svårare att påverka.";
+    case "menu":
+      return "Den som själv väljer hur hen tränar får mer ut av det.";
+    case "gist":
+      return "Den som ser nyckelorden i ett stycke vet vad stycket handlar om.";
+    case "drag":
+      return "Den som ser både hur en text är byggd och hur den är skriven känner igen texttypen direkt.";
     case "match":
       return "När varje stycke har en rubrik kan du hålla hela texten i huvudet.";
     case "predict":

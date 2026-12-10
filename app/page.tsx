@@ -6,6 +6,7 @@ import { Check, ChevronDown, Volume2, VolumeX } from "lucide-react";
 import {
   CATEGORY_LABELS,
   INTERESTS,
+  MORE_TOPICS,
   PARTS,
   PHASE_LABELS,
   MAX_LEVEL,
@@ -28,6 +29,10 @@ import {
   timeAdvice,
   predictionNote,
   prepareFor,
+  withChoices,
+  sameWord,
+  shownAt,
+  withOwnQuestions,
   sentencesOf,
   supportFor,
   textCategories,
@@ -77,6 +82,7 @@ import {
   isNewMission,
   type Figure,
 } from "./lesson/figures";
+import { READING_LOG } from "./lesson/content/logg";
 import {
   CHOICE_LEVEL,
   EMPTY_MAP,
@@ -350,9 +356,22 @@ export default function CompleteWhiteboardSystem() {
   const [extras, setExtras] = useState<{ at: number; steps: LessonStep[] }[]>([]);
   // Uppgifter där eleven har valt att ta nästa uppgift först
   const [swapped, setSwapped] = useState<string[]>([]);
+  // Ett intresse som ännu saknar egna texter. Då förbereder Edda eleven på temat före varje text.
+  const [topic, setTopic] = useState<string | null>(null);
+  // Frågan eleven själv valde att läsa efter, per text
+  const [ownQuestions, setOwnQuestions] = useState<Record<string, number>>({});
+  // Valbara uppgifter: vilka eleven valde vid varje val. De andra hoppas över.
+  const [choices, setChoices] = useState<Record<string, string[]>>({});
   const steps = useMemo(
-    () => swapWithNext(withExtras(buildSteps(interest ?? "sport"), extras), swapped),
-    [interest, extras, swapped],
+    () =>
+      withOwnQuestions(
+        swapWithNext(
+          withExtras(withChoices(buildSteps(interest ?? "sport"), choices), extras),
+          swapped,
+        ),
+        ownQuestions,
+      ),
+    [interest, extras, swapped, ownQuestions, choices],
   );
   // Val som eleven redan har gjort, så att samma uppgifter inte erbjuds igen
   const offeredRef = useRef<Set<string>>(new Set());
@@ -383,8 +402,7 @@ export default function CompleteWhiteboardSystem() {
       : 1;
   const allParagraphs = step.text ? paragraphsFor(step.text, stepLevel) : [];
   // Vid ett stopp mitt i texten visas bara början
-  const paragraphs =
-    step.task.kind === "predict" ? allParagraphs.slice(0, step.task.show) : allParagraphs;
+  const paragraphs = allParagraphs.slice(0, shownAt(step.task));
 
   // Elevens egna läsinställningar: storlek, radavstånd, typsnitt, bakgrund, tempo
   const [prefs, setPrefs] = useReadingPrefs();
@@ -395,7 +413,11 @@ export default function CompleteWhiteboardSystem() {
     "preparing" | "listening_blank" | "choosing" | "active_task" | "showing_feedback"
   >("active_task");
   // Stoppet före läsningen, medan det pågår
-  const prep = boardStage === "preparing" && step.text ? prepareFor(step.text, stepLevel) : null;
+  const [prepAt, setPrepAt] = useState(0);
+  const prep =
+    boardStage === "preparing" && step.text ? prepareFor(step.text, stepLevel, prepAt, topic) : null;
+  // Förkunskaper: det eleven har klickat på att hen redan vet
+  const [knowPicked, setKnowPicked] = useState<string[]>([]);
   const [boardHistory, setBoardHistory] = useState<BoardEntry[]>(() =>
     step.task.kind === "interest" ? [{ sender: "teacher", text: step.task.prompt }] : [],
   );
@@ -483,6 +505,22 @@ export default function CompleteWhiteboardSystem() {
   const [sortAt, setSortAt] = useState(0);
   const [sortWrong, setSortWrong] = useState(false);
   const [sortMissed, setSortMissed] = useState(false);
+  // Dra till rätt hög: korten som ligger rätt, kortet eleven håller i och högen det hänger över
+  const [dragPlaced, setDragPlaced] = useState<string[]>([]);
+  const [dragHeld, setDragHeld] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const [dragNote, setDragNote] = useState<string | null>(null);
+  const [dragMissed, setDragMissed] = useState(false);
+  // Elevens val: uppgifterna hen har kryssat i innan hen bestämmer sig
+  const [menuPicked, setMenuPicked] = useState<string[]>([]);
+  // Läsloggen: elevens svar per fråga, vilken fråga som står på tur och Eddas svar på den förra
+  const [readingLog, setReadingLog] = useState<Record<string, string>>({});
+  const [reflectAt, setReflectAt] = useState(0);
+  const [reflectReply, setReflectReply] = useState<string | null>(null);
+  // Stycke för stycke: vilket stycke eleven är på, orden hen har valt och om Edda har visat sina
+  const [gistAt, setGistAt] = useState(0);
+  const [gistWords, setGistWords] = useState<string[]>([]);
+  const [gistCompared, setGistCompared] = useState(false);
   // Bygg resonemanget: sidan eleven har valt, förklaringen och det som gick fel på vägen
   const [buildSide, setBuildSide] = useState<number | null>(null);
   const [buildExplain, setBuildExplain] = useState<string | null>(null);
@@ -747,6 +785,8 @@ export default function CompleteWhiteboardSystem() {
     if (guessNote) {
       setBoardHistory((prev) => [{ sender: "teacher", tone: "note", text: guessNote }, ...prev]);
     }
+    // Stycke för stycke börjar med det första stycket
+    if (s.task.kind === "gist") setMarks({ phrases: [], good: false, paragraph: 0 });
     // Rubrikparningen börjar med det första stycket som saknar rubrik
     if (s.task.kind === "match" && s.textKey) {
       setMarks({ phrases: [], good: false, paragraph: placedHeadings[s.textKey]?.length ?? 0 });
@@ -784,6 +824,10 @@ export default function CompleteWhiteboardSystem() {
       s.task.kind === "match" ||
       s.task.kind === "click" ||
       s.task.kind === "sort" ||
+      s.task.kind === "drag" ||
+      s.task.kind === "gist" ||
+      s.task.kind === "reflect" ||
+      s.task.kind === "menu" ||
       s.task.kind === "predict" ||
       s.task.kind === "which" ||
       s.task.kind === "order"
@@ -812,6 +856,8 @@ export default function CompleteWhiteboardSystem() {
     setNudge(0);
     setBreakdown(null);
     setPrepTried([]);
+    setPrepAt(0);
+    setKnowPicked([]);
     setPickFound([]);
     setPickPending(null);
     setPickTried([]);
@@ -830,6 +876,17 @@ export default function CompleteWhiteboardSystem() {
     setSortAt(0);
     setSortWrong(false);
     setSortMissed(false);
+    setDragPlaced([]);
+    setDragHeld(null);
+    setDragOver(null);
+    setDragNote(null);
+    setDragMissed(false);
+    setGistAt(0);
+    setGistWords([]);
+    setGistCompared(false);
+    setReflectAt(0);
+    setReflectReply(null);
+    setMenuPicked([]);
     setBuildSide(null);
     setBuildExplain(null);
     setBuildTried([]);
@@ -937,13 +994,16 @@ export default function CompleteWhiteboardSystem() {
       !prev?.replay &&
       // Krokens text är några få rader: den visas direkt, utan förberedelse och lässpärr
       !next.hook &&
+      !next.short &&
       !skipReadRef.current;
     skipReadRef.current = false;
     // Efter ett stopp mitt i texten läser eleven resten innan nästa uppgift
-    const afterPause = prev?.task.kind === "predict" && prev.textKey === next.textKey;
+    const afterPause =
+      !!prev && shownAt(prev.task) !== undefined && prev.textKey === next.textKey;
     if ((isNewText || afterPause) && next.text) {
       // Innan du läser: ett kort stopp som bygger förförståelse, bara i träningen
-      const prep = isNewText && next.phase === "traning" ? prepareFor(next.text, level) : null;
+      const prep =
+        isNewText && next.phase === "traning" ? prepareFor(next.text, level, 0, topic) : null;
       if (prep) {
         setBoardStage("preparing");
         // Den röda tråden först: hur den här texten hänger ihop med den förra
@@ -1043,17 +1103,43 @@ export default function CompleteWhiteboardSystem() {
   function handlePrepare(option: string, index: number) {
     if (boardStage !== "preparing" || !prep || !step.text || !step.textKey) return;
     const previous = steps[stepIndex - 1];
+    const key = step.textKey;
+    let guess = predictions[key];
+    let lead = "";
+    // Steget som läses in: har eleven valt en egen fråga gäller den direkt
+    let reading = step;
     if (prep.kind === "predict") {
       // En gissning kan inte vara fel: den ska bara väcka en fråga att läsa efter
-      setPredictions((p) => ({ ...p, [step.textKey as string]: index }));
-      startReading(step, stepLevel, previous, predictionNote(step.text, index));
-      return;
-    }
-    if (index !== prep.right) {
+      setPredictions((p) => ({ ...p, [key]: index }));
+      guess = index;
+    } else if (prep.kind === "know") {
+      // Förkunskaper: eleven klickar i och ur det hen känner igen, och går vidare själv
+      if (index >= 0) {
+        setKnowPicked((k) => (k.includes(option) ? k.filter((x) => x !== option) : [...k, option]));
+        return;
+      }
+      lead = knowPicked.length
+        ? "Bra. Håll kvar det du redan vet medan du läser."
+        : "Då får du veta något nytt.";
+    } else if (prep.kind === "theme") {
+      // Temat: Edda har berättat vad texten handlar om, och eleven går vidare
+    } else if (prep.kind === "ask") {
+      // Egen fråga: efter läsningen letar eleven upp svaret på just den
+      setOwnQuestions((a) => ({ ...a, [key]: index }));
+      reading = withOwnQuestions([step], { [key]: index })[0];
+    } else if (index !== prep.right) {
       setPrepTried((t) => [...t, option]);
       return;
     }
-    startReading(step, stepLevel, previous, null);
+    // Finns det ett stopp till kommer det först. Annars visas texten.
+    const following = prepareFor(step.text, stepLevel, prepAt + 1, topic);
+    if (following) {
+      setPrepAt(prepAt + 1);
+      setPrepTried([]);
+      if (audioUnlocked) eddaSpeak([lead, following.say].filter(Boolean).join(" "));
+      return;
+    }
+    startReading(reading, stepLevel, previous, predictionNote(step.text, guess));
   }
 
   /** Eleven vill visa att hen redan kan kapitlet: återkallningen direkt, utan stöd. */
@@ -1246,6 +1332,7 @@ export default function CompleteWhiteboardSystem() {
       setLongestText(saved.longestText);
     }
     setHelped(saved.helped);
+    setReadingLog(saved.log);
     setWeak(saved.weak);
     setResume(saved.resume);
     const list = buildSteps(id);
@@ -1538,6 +1625,101 @@ export default function CompleteWhiteboardSystem() {
     setBoardStage("showing_feedback");
   }
 
+  /** Elevens val: de valda uppgifterna står kvar i flödet, och de andra hoppas över. */
+  function handleMenuDone() {
+    if (task.kind !== "menu" || menuPicked.length !== task.pick || boardStage !== "active_task") return;
+    const chosen = { ...choices, [step.id]: menuPicked };
+    setChoices(chosen);
+    const list = withChoices(steps, chosen);
+    enterStep(nextStepIndex(list, stepIndex, profile).index, list);
+  }
+
+  /** Läsloggen: eleven svarar med ett klick. Eddas råd står kvar ovanför nästa fråga. */
+  function handleReflect(option: { text: string; reply: string }) {
+    if (task.kind !== "reflect" || boardStage !== "active_task") return;
+    const question = task.questions[reflectAt];
+    setReadingLog((log) => ({ ...log, [question.id]: option.text }));
+    if (reflectAt + 1 < task.questions.length) {
+      setReflectAt(reflectAt + 1);
+      setReflectReply(option.reply);
+      if (audioUnlocked) eddaSpeak(`${option.reply} ${task.questions[reflectAt + 1].ask}`);
+      return;
+    }
+    setReflectReply(null);
+    const reply = eddaReply(
+      { tone: "feedback", ok: true, text: task.done.board },
+      `${option.reply} ${task.done.say}`,
+    );
+    setBoardHistory((prev) => [...promptOnly(prev), reply]);
+    setBoardStage("showing_feedback");
+  }
+
+  /** Stycke för stycke: eleven klickar på ett ord i det gula stycket och väljer det, eller väljer bort det. */
+  function handleGistWord(word: string) {
+    if (task.kind !== "gist" || gistCompared || boardStage !== "active_task") return;
+    setGistWords((words) =>
+      words.some((w) => sameWord(w, word))
+        ? words.filter((w) => !sameWord(w, word))
+        : words.length < GIST_WORDS_MAX
+          ? [...words, word]
+          : words,
+    );
+  }
+
+  /** Stycke för stycke: eleven har jämfört sina ord med Eddas. Nästa stycke, eller klart. */
+  function handleGistNext() {
+    if (task.kind !== "gist" || boardStage !== "active_task") return;
+    setGistWords([]);
+    setGistCompared(false);
+    if (gistAt + 1 < task.keywords.length) {
+      setGistAt(gistAt + 1);
+      setMarks({ phrases: [], good: false, paragraph: gistAt + 1 });
+      return;
+    }
+    setMarks(NO_MARKS);
+    noteEffort("correct");
+    const reply = eddaReply({ tone: "feedback", ok: true, text: task.done.board }, task.done.say);
+    setBoardHistory((prev) => [...promptOnly(prev), reply]);
+    setBoardStage("showing_feedback");
+  }
+
+  /** Dra till rätt hög: kortet släpps på en hög, eller så trycker eleven på kortet och sedan på högen. */
+  function handleDrop(pile: number, label: string | null = dragHeld) {
+    if (task.kind !== "drag" || boardStage !== "active_task") return;
+    setDragOver(null);
+    const card = task.cards.find((c) => c.label === label);
+    if (!card || dragPlaced.includes(card.label)) {
+      setDragNote("Ta ett kort först.");
+      return;
+    }
+    if (card.pile !== pile) {
+      setDragMissed(true);
+      setDragHeld(null);
+      setDragNote(task.wrong);
+      noteEffort("wrong");
+      return;
+    }
+    setDragNote(null);
+    setDragHeld(null);
+    const placed = [...dragPlaced, card.label];
+    setDragPlaced(placed);
+    if (placed.length < task.cards.length) return;
+    noteEffort("correct");
+    const compared = registerOutcome(task.category, dragMissed ? "correct_with_support" : "correct");
+    let gain: string | null = null;
+    if (countsOnMap(step.phase)) {
+      if (CHOICE_LEVEL > readingMap[task.category]) gain = levelUpMessage(task.category, CHOICE_LEVEL);
+      setReadingMap((m) => record(m, task.category, CHOICE_LEVEL));
+    }
+    const cheer = [compared, gain].filter(Boolean).join(" ");
+    const reply = eddaReply(
+      { tone: "feedback", ok: true, text: task.done.board },
+      `${task.done.say} ${cheer}`,
+    );
+    setBoardHistory((prev) => [...promptOnly(prev), reply, ...cheerNote(cheer)]);
+    setBoardStage("showing_feedback");
+  }
+
   /** Bygg resonemanget: eleven väljer förklaringen som binder ihop påstående och belägg. */
   function handleBuildExplain(option: { text: string; right: boolean }) {
     if (!option.right) {
@@ -1647,7 +1829,7 @@ export default function CompleteWhiteboardSystem() {
       if (found.length < pick.need) return;
       // Ledtrådarna är hittade. Slutsatsen drar eleven själv, om uppgiften har en.
       if (!pick.conclude) finishPick(found);
-      else if (audioUnlocked) eddaSpeak("Nu har du hittat det. Vilken slutsats kan du dra?");
+      else if (audioUnlocked) eddaSpeak(`Nu har du hittat det. ${pick.concludeAsk ?? "Vilken slutsats kan du dra?"}`);
       return;
     }
     // Innan eleven skriver pekar hen ut ett ställe i texten att bygga svaret på
@@ -2221,8 +2403,13 @@ export default function CompleteWhiteboardSystem() {
         recordOnMap(category, r, false);
       });
     }
-    const result = steps.findIndex((s, i) => i > stepIndex && s.task.kind === "result");
-    if (result >= 0) enterStep(result, steps, "Tiden är slut. Här är det du hann visa.");
+    // Läsloggen kommer före resultatet, även när tiden tog slut
+    const result = steps.findIndex(
+      (s, i) => i > stepIndex && (s.task.kind === "reflect" || s.task.kind === "result"),
+    );
+    if (result >= 0) {
+      enterStep(result, steps, "Tiden är slut. Först fyra korta frågor, sedan ser du vad du hann visa.");
+    }
   });
 
   useEffect(() => {
@@ -2252,10 +2439,11 @@ export default function CompleteWhiteboardSystem() {
       longestText,
       helped,
       weak,
+      log: readingLog,
       resume,
       lastSeen: Date.now(),
     });
-  }, [interest, profile, readingMap, lastOutcomes, longestText, helped, weak, resume]);
+  }, [interest, profile, readingMap, lastOutcomes, longestText, helped, weak, readingLog, resume]);
 
   /** Eleven börjar om med tom lärprofil. Lektionen fortsätter där den är. */
   function handleResetProfile() {
@@ -2325,6 +2513,12 @@ export default function CompleteWhiteboardSystem() {
   const goodHighlights: string[] = [];
   if (!supportFree || boardStage === "showing_feedback") {
     (marks.good ? goodHighlights : currentHighlights).push(...marks.phrases);
+  }
+  // Dra till rätt hög: stället i texten blir grönt när kortet ligger rätt
+  if (task.kind === "drag") {
+    for (const card of task.cards) {
+      if (card.phrase && dragPlaced.includes(card.label)) goodHighlights.push(card.phrase);
+    }
   }
   // Sortera: meningen som står på tur är gul, de som redan är lagda är nedtonade
   if (task.kind === "sort") {
@@ -2414,6 +2608,9 @@ export default function CompleteWhiteboardSystem() {
     !retell &&
     attempts === 0 &&
     boardStage === "active_task";
+  // Stycke för stycke: eleven väljer nyckelord genom att klicka på ord i det gula stycket
+  const gistPicking =
+    task.kind === "gist" && boardStage === "active_task" && !gistCompared && !eddaSpeaking;
   // Eleven svarar genom att klicka i texten
   const clickMode =
     !eddaSpeaking &&
@@ -2528,6 +2725,8 @@ export default function CompleteWhiteboardSystem() {
     cycleIndex >= 0
       ? step.hook
         ? "Vi börjar direkt"
+        : step.short
+        ? "Fler sorters texter"
         : step.extra
         ? "Extra träning"
         : `${PHASE_LABELS[step.phase]} · steg ${cycleIndex + 1} av ${CYCLE.length}`
@@ -2553,6 +2752,27 @@ export default function CompleteWhiteboardSystem() {
             <EddaSays>
               <p className="font-bold">Titta på rubriken. Vad tror du att texten handlar om?</p>
             </EddaSays>
+          ) : prep.kind === "theme" ? (
+            <>
+              <EddaSays>
+                <p className="font-bold">Det här handlar texten om</p>
+              </EddaSays>
+              <p className="text-[15px] leading-snug text-zinc-700">{prep.text}</p>
+              <button onClick={() => handlePrepare("", -1)} className={PRIMARY}>
+                Jag är med
+              </button>
+            </>
+          ) : prep.kind === "know" ? (
+            <>
+              <EddaSays>
+                <p className="font-bold">{prep.ask}</p>
+              </EddaSays>
+              <p className={BODY}>Klicka på det du känner igen.</p>
+            </>
+          ) : prep.kind === "ask" ? (
+            <EddaSays>
+              <p className="font-bold">Vilken fråga vill du ha svar på när du läser?</p>
+            </EddaSays>
           ) : (
             <>
               <EddaSays>
@@ -2575,12 +2795,22 @@ export default function CompleteWhiteboardSystem() {
                 key={option}
                 onClick={() => handlePrepare(option, index)}
                 disabled={prepTried.includes(option)}
-                className={`${OPTION} disabled:pointer-events-none disabled:opacity-40 disabled:line-through`}
+                aria-pressed={prep.kind === "know" ? knowPicked.includes(option) : undefined}
+                className={`${OPTION} disabled:pointer-events-none disabled:opacity-40 disabled:line-through ${
+                  prep.kind === "know" && knowPicked.includes(option)
+                    ? "border-[#5B46D6] bg-[#F1EEFF]"
+                    : ""
+                }`}
               >
                 {option}
               </button>
             ))}
           </div>
+          {prep.kind === "know" && (
+            <button onClick={() => handlePrepare("", -1)} className={PRIMARY}>
+              {knowPicked.length ? "Vidare" : "Inget av det här"}
+            </button>
+          )}
           {prepTried.length > 0 && (
             <p className="text-sm text-zinc-500">Inte det. Titta i listan en gång till.</p>
           )}
@@ -2613,7 +2843,7 @@ export default function CompleteWhiteboardSystem() {
                     : "Lyssna nu"}
                 </h2>
                 {/* Den röda tråden visas när ingen röst läser: aldrig läsa och lyssna samtidigt */}
-                {step.bridge && !isPlayingAudio && !prepareFor(step.text!, stepLevel) && (
+                {step.bridge && !isPlayingAudio && !prepareFor(step.text!, stepLevel, 0, topic) && (
                   <p className="text-sm leading-snug text-zinc-500">{step.bridge}</p>
                 )}
                 {supportFree ? (
@@ -2843,7 +3073,7 @@ export default function CompleteWhiteboardSystem() {
 
                 {/* START: välj intresse */}
                 {task.kind === "interest" && boardStage === "active_task" && (
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {INTERESTS.map((i) => (
                       <button
                         key={i.id}
@@ -2856,7 +3086,7 @@ export default function CompleteWhiteboardSystem() {
                             alt=""
                             fill
                             loading="eager"
-                            sizes="(max-width: 640px) 112px, 180px"
+                            sizes="(max-width: 640px) 112px, 220px"
                             className="object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                           />
                         </span>
@@ -2865,6 +3095,32 @@ export default function CompleteWhiteboardSystem() {
                         </span>
                       </button>
                     ))}
+                  </div>
+                )}
+                {/* FLER INTRESSEN: saknas egna texter väljer eleven det närmaste, och Edda förbereder temat */}
+                {task.kind === "interest" && boardStage === "active_task" && (
+                  <div className="space-y-2 pt-1">
+                    <p className="text-sm text-zinc-500">
+                      {topic
+                        ? `Texter om ${topic.toLowerCase()} är på väg. Välj det som ligger närmast här ovanför så länge. Jag berättar vad varje text handlar om innan du läser.`
+                        : "Gillar du något annat mer?"}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {MORE_TOPICS.map((name) => (
+                        <button
+                          key={name}
+                          onClick={() => setTopic((t) => (t === name ? null : name))}
+                          aria-pressed={topic === name}
+                          className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+                            topic === name
+                              ? "border-[#5B46D6] bg-[#F1EEFF] text-zinc-900"
+                              : "border-zinc-200 text-zinc-700 hover:border-[#3B62E3]"
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -2975,6 +3231,188 @@ export default function CompleteWhiteboardSystem() {
                     </div>
                     <p className="text-sm text-zinc-500">
                       {sortWrong ? task.wrong : `Mening ${sortAt + 1} av ${task.items.length}`}
+                    </p>
+                  </div>
+                )}
+
+                {/* ELEVENS VAL: vilka av de valbara uppgifterna hen vill göra */}
+                {task.kind === "menu" && boardStage === "active_task" && (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      {task.options.map((option) => {
+                        const picked = menuPicked.includes(option.id);
+                        const full = !picked && menuPicked.length >= task.pick;
+                        return (
+                          <button
+                            key={option.id}
+                            onClick={() =>
+                              setMenuPicked((ids) =>
+                                picked ? ids.filter((id) => id !== option.id) : [...ids, option.id],
+                              )
+                            }
+                            disabled={full}
+                            aria-pressed={picked}
+                            className={`${OPTION} flex-col !gap-0.5 disabled:opacity-40 ${
+                              picked ? "border-[#5B46D6] bg-[#F1EEFF]" : ""
+                            }`}
+                          >
+                            <span className="font-bold">{option.name}</span>
+                            <span className="text-sm text-zinc-600">{option.about}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      onClick={handleMenuDone}
+                      disabled={menuPicked.length !== task.pick}
+                      className={PRIMARY}
+                    >
+                      {menuPicked.length === task.pick
+                        ? "Kör"
+                        : `Välj ${task.pick - menuPicked.length} till`}
+                    </button>
+                  </div>
+                )}
+
+                {/* LÄSLOGGEN: en fråga i taget om hur eleven själv läser */}
+                {task.kind === "reflect" && boardStage === "active_task" && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-zinc-500">
+                      Fråga {reflectAt + 1} av {task.questions.length}
+                    </p>
+                    {reflectReply && (
+                      <p className="rounded-xl bg-zinc-50 px-3.5 py-2.5 text-[15px] leading-snug text-zinc-700">
+                        {reflectReply}
+                      </p>
+                    )}
+                    <p className={BODY}>{task.questions[reflectAt].ask}</p>
+                    <div className="space-y-2">
+                      {task.questions[reflectAt].options.map((option) => (
+                        <button key={option.text} onClick={() => handleReflect(option)} className={OPTION}>
+                          {option.text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* STYCKE FÖR STYCKE: eleven klickar på nyckelorden i det gula stycket */}
+                {task.kind === "gist" && boardStage === "active_task" && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-zinc-500">
+                      Stycke {gistAt + 1} av {task.keywords.length}
+                    </p>
+                    {gistWords.length > 0 && (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {gistWords.map((word) => (
+                          <li
+                            key={word}
+                            className="rounded-full bg-[#FDE047] px-3 py-1 text-sm font-semibold text-zinc-900"
+                          >
+                            {word}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!gistCompared ? (
+                      <>
+                        <p className={BODY}>
+                          Klicka på två eller tre ord i det gula stycket som bär innehållet.
+                        </p>
+                        <button
+                          onClick={() => setGistCompared(true)}
+                          disabled={gistWords.length < 2}
+                          className={PRIMARY}
+                        >
+                          Klar med orden
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className={BODY}>Edda valde: {task.keywords[gistAt].join(", ")}.</p>
+                        {gistWords.some((w) => task.keywords[gistAt].some((k) => sameWord(k, w))) && (
+                          <p className="text-sm leading-snug text-zinc-600">
+                            Ni valde båda:{" "}
+                            {gistWords
+                              .filter((w) => task.keywords[gistAt].some((k) => sameWord(k, w)))
+                              .join(", ")}
+                            .
+                          </p>
+                        )}
+                        <button onClick={handleGistNext} className={PRIMARY}>
+                          {gistAt + 1 < task.keywords.length ? "Nästa stycke" : "Klar"}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* DRA TILL RÄTT HÖG: korten dras till en av två högar */}
+                {task.kind === "drag" && boardStage === "active_task" && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-2">
+                      {task.cards
+                        .filter((card) => !dragPlaced.includes(card.label))
+                        .map((card) => (
+                          <button
+                            key={card.label}
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData("text/plain", card.label);
+                              e.dataTransfer.effectAllowed = "move";
+                              setDragHeld(card.label);
+                              setDragNote(null);
+                            }}
+                            onDragEnd={() => setDragOver(null)}
+                            onClick={() => {
+                              setDragHeld((held) => (held === card.label ? null : card.label));
+                              setDragNote(null);
+                            }}
+                            aria-pressed={dragHeld === card.label}
+                            className={`cursor-grab touch-manipulation rounded-xl border-2 px-3 py-2 text-left text-[15px] font-semibold leading-snug text-zinc-900 shadow-sm transition active:cursor-grabbing ${
+                              dragHeld === card.label
+                                ? "border-[#5B46D6] bg-[#F1EEFF]"
+                                : "border-zinc-200 bg-white hover:border-[#5B46D6]"
+                            }`}
+                          >
+                            {card.label}
+                          </button>
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {task.piles.map((name, i) => (
+                        <button
+                          key={name}
+                          onClick={() => handleDrop(i)}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setDragOver(i);
+                          }}
+                          onDragLeave={() => setDragOver(null)}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            handleDrop(i, e.dataTransfer.getData("text/plain"));
+                          }}
+                          className={`flex min-h-28 flex-col gap-1.5 rounded-xl border-2 border-dashed p-2.5 text-left transition ${
+                            dragOver === i || dragHeld
+                              ? "border-[#5B46D6] bg-[#F7F5FF]"
+                              : "border-zinc-300 bg-zinc-50"
+                          }`}
+                        >
+                          <span className="text-sm font-bold text-zinc-900">{name}</span>
+                          {task.cards
+                            .filter((card) => card.pile === i && dragPlaced.includes(card.label))
+                            .map((card) => (
+                              <span key={card.label} className="flex items-start gap-1.5 text-sm leading-snug text-zinc-700">
+                                <CorrectMark small />
+                                {card.label}
+                              </span>
+                            ))}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-sm text-zinc-500">
+                      {dragNote ?? "Dra varje kort till rätt hög. Du kan också trycka på kortet och sedan på högen."}
                     </p>
                   </div>
                 )}
@@ -3144,7 +3582,7 @@ export default function CompleteWhiteboardSystem() {
                     )}
                     {concluding && pick.conclude ? (
                       <>
-                        <p className={BODY}>Vilken slutsats kan du dra?</p>
+                        <p className={BODY}>{pick.concludeAsk ?? "Vilken slutsats kan du dra?"}</p>
                         <div className="space-y-2">
                           {[...pick.conclude]
                             .sort((a, b) => a.text.localeCompare(b.text, "sv"))
@@ -3358,6 +3796,22 @@ export default function CompleteWhiteboardSystem() {
                   ) : (
                     <div className="space-y-4">
                       {mapPanel}
+                      {/* Läsloggen: det eleven själv har sagt om hur hen läser */}
+                      {Object.keys(readingLog).length > 0 && (
+                        <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-5 py-3">
+                          <p className="text-base font-semibold text-zinc-900">Din läslogg</p>
+                          <dl className="mt-1.5 space-y-1 text-[15px] leading-snug">
+                            {READING_LOG.questions
+                              .filter((question) => readingLog[question.id])
+                              .map((question) => (
+                                <div key={question.id}>
+                                  <dt className="inline text-zinc-500">{question.ask} </dt>
+                                  <dd className="inline font-medium text-zinc-900">{readingLog[question.id]}</dd>
+                                </div>
+                              ))}
+                          </dl>
+                        </div>
+                      )}
                       {diagSteps.map((s) => {
                         const r = diagResults[s.id];
                         const ev = r && r !== "pending" && r !== "error" ? r : null;
@@ -3709,9 +4163,13 @@ export default function CompleteWhiteboardSystem() {
                         good={goodHighlights}
                         picked={wordNote?.paragraph === i ? wordNote : null}
                         onWord={
-                          wordHelp
-                            ? (start, end, word) => handleWordClick(i, start, end, word)
-                            : undefined
+                          gistPicking
+                            ? i === gistAt
+                              ? (_start, _end, word) => handleGistWord(word)
+                              : undefined
+                            : wordHelp
+                              ? (start, end, word) => handleWordClick(i, start, end, word)
+                              : undefined
                         }
                       />
                       )}
@@ -3762,6 +4220,9 @@ export default function CompleteWhiteboardSystem() {
 /** Del 1–4 plus slutdiagnosen. */
 const TOTAL_PARTS = PARTS.length + 1;
 
+/** Stycke för stycke: så många nyckelord som mest per stycke. */
+const GIST_WORDS_MAX = 3;
+
 const BODY = "text-[17px] font-semibold leading-snug text-zinc-900";
 const PRIMARY =
   "inline-flex items-center justify-center rounded-xl bg-[#3B62E3] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#2F52C9] disabled:opacity-40";
@@ -3786,7 +4247,7 @@ function phaseHeading(step: LessonStep): string {
       if (step.task.kind === "think_aloud" && step.task.heading) return step.task.heading;
       return step.task.kind === "choice" ? "Ett bra exempel" : "Edda visar hur hon tänker";
     case "traning":
-      return step.hook ? "Har Edda rätt?" : "Nu är det din tur";
+      return step.hook ? "Har Edda rätt?" : step.short ? "En ny sorts text" : "Nu är det din tur";
     case "aterkallning":
       return step.text ? "Återkalla utan stöd" : "Återkalla ur minnet";
     case "karta":
@@ -3795,7 +4256,7 @@ function phaseHeading(step: LessonStep): string {
     case "diagnos":
       return "Slutdiagnos";
     case "resultat":
-      return "Din läsprofil";
+      return step.task.kind === "reflect" ? "Din läslogg" : "Din läsprofil";
   }
 }
 

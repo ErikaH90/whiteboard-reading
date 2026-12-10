@@ -7,7 +7,9 @@ import type { ClickTask, Interest, ReadingText } from "../types";
 //
 // Sakuppgifterna är kontrollerade: Usain Bolts världsrekord på 100 meter
 // (9,58 sekunder, Berlin 2009), Minecraft (Markus Persson, första versionen
-// 2009, över 300 miljoner sålda exemplar) och bläckfiskens tre hjärtan.
+// 2009, över 300 miljoner sålda exemplar), bläckfiskens tre hjärtan och
+// Spotify (grundat i Stockholm 2006 av Daniel Ek och Martin Lorentzon, öppnat
+// för lyssnare 2008, över 700 miljoner användare).
 // ============================================================================
 
 function hookTask(claimBoard: string, claimSay: string, proof: string, miss: string, right: string): ClickTask {
@@ -79,6 +81,24 @@ export const HOOKS: Record<Interest, { text: ReadingText; task: ClickTask }> = {
       "kryper den hellre",
       "Den meningen säger inte emot mig. Leta efter hur bläckfisken helst tar sig fram.",
       "Bläckfisken kryper hellre, eftersom ett hjärta stannar när den simmar.",
+    ),
+  },
+  musik: {
+    text: {
+      title: "Musiken i mobilen kommer från Stockholm",
+      source: "Visste du?",
+      image: { src: "/texter/horlurar.jpg", alt: "Ett par hörlurar bredvid en mobil.", caption: "Över 700 miljoner användare." },
+      paragraphs: [
+        "En av världens största musiktjänster kommer från Sverige. Spotify grundades i Stockholm 2006 av Daniel Ek och Martin Lorentzon.",
+        "Två år senare öppnade tjänsten för lyssnare. I dag har den över 700 miljoner användare.",
+      ],
+    },
+    task: hookTask(
+      "Spotify startade i USA.",
+      "Spotify startade i USA.",
+      "grundades i Stockholm",
+      "Den meningen säger inte emot mig. Leta efter var tjänsten startade.",
+      "Spotify grundades i Stockholm.",
     ),
   },
 };

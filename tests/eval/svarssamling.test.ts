@@ -12,7 +12,7 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
 // hänger ihop med lektionsinnehållet, så att `npm run eval` mäter rätt saker.
 
 const steps = new Map(
-  (["sport", "gaming", "natur"] as const).flatMap((i) => buildSteps(i)).map((s) => [s.id, s]),
+  (["sport", "gaming", "natur", "musik"] as const).flatMap((i) => buildSteps(i)).map((s) => [s.id, s]),
 );
 
 describe("svarssamlingen", () => {

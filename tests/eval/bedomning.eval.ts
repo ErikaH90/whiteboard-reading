@@ -26,7 +26,7 @@ const MIN_AGREEMENT = Number(process.env.EVAL_MIN_AGREEMENT || 0.85);
 const CONCURRENCY = 5;
 
 const steps = new Map(
-  (["sport", "gaming", "natur"] as const).flatMap((i) => buildSteps(i)).map((s) => [s.id, s]),
+  (["sport", "gaming", "natur", "musik"] as const).flatMap((i) => buildSteps(i)).map((s) => [s.id, s]),
 );
 
 type Result = EvalItem & {

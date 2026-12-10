@@ -177,7 +177,7 @@ describe("träning: hjälpen kommer utan att eleven ber om den", () => {
       // Rubrikparningen stöttar på sitt eget sätt: Edda markerar ett stycke i taget
       if (t.kind === "match") return;
       // Klick- och sorteringsuppgifterna svarar direkt när eleven klickar fel
-      if (t.kind === "click" || t.kind === "sort") return;
+      if (t.kind === "click" || t.kind === "sort" || t.kind === "drag" || t.kind === "gist" || t.kind === "menu") return;
       // En gissning om fortsättningen kan inte vara fel och behöver ingen ledtråd
       if (t.kind === "predict") return;
       // Här väljer eleven lässätt och svarar inte på frågan
@@ -244,7 +244,8 @@ describe("lekfulla övningar i träningen", () => {
       expect(s.task.headings).toHaveLength(s.text!.paragraphs.length);
       expect(new Set(s.task.headings).size).toBe(s.task.headings.length);
       const steps = allSteps.filter((x) => x.textKey === s.textKey);
-      expect(steps[0].id).toBe(s.id);
+      // Rubrikparningen kommer direkt efter stoppet mitt i texten
+      expect(steps.find((x) => !x.id.endsWith("_stopp"))?.id).toBe(s.id);
       expect(steps.some((x) => x.task.kind === "free")).toBe(true);
     }
   });
@@ -260,18 +261,23 @@ describe("innan du läser", () => {
   const practiceTexts = [
     ...new Map(
       // Kroken är några få rader och visas direkt, utan förberedelse
-      allSteps.filter((s) => s.phase === "traning" && s.text && !s.hook).map((s) => [s.textKey, s.text!]),
+      allSteps.filter((s) => s.phase === "traning" && s.text && !s.hook && !s.short).map((s) => [s.textKey, s.text!]),
     ).values(),
   ];
 
   it.each(practiceTexts.map((t) => [t.title, t] as const))(
     "%s har ett stopp före läsningen på de lägre nivåerna",
     (_, t) => {
-      const prep = prepareFor(t, 1);
-      expect(prep).not.toBeNull();
-      expect(prep!.right).toBeGreaterThanOrEqual(0);
-      expect(prep!.right).toBeLessThan(prep!.options.length);
-      expect(prepareFor(t, 3)).toBeNull();
+      const stops = [0, 1, 2].flatMap((at) => prepareFor(t, 1, at) ?? []);
+      expect(stops.length).toBeGreaterThan(0);
+      for (const prep of stops) {
+        if (prep.kind !== "predict" && prep.kind !== "words") continue;
+        expect(prep.right).toBeGreaterThanOrEqual(0);
+        expect(prep.right).toBeLessThan(prep.options.length);
+      }
+      // Stödet tonas bort. Kvar finns bara frågan eleven väljer själv.
+      const later = prepareFor(t, 3);
+      expect(later === null || later.kind === "ask").toBe(true);
     },
   );
 
@@ -285,8 +291,11 @@ describe("innan du läser", () => {
   });
 
   it("använder både förutspå och ord och bildspråk", () => {
-    const kinds = new Set(practiceTexts.map((t) => prepareFor(t, 1)?.kind));
-    expect(kinds).toEqual(new Set(["predict", "words"]));
+    const kinds = new Set(
+      practiceTexts.flatMap((t) => [0, 1, 2].map((at) => prepareFor(t, 1, at)?.kind)),
+    );
+    expect(kinds.has("predict")).toBe(true);
+    expect(kinds.has("words")).toBe(true);
     expect(practiceTexts.some((t) => (t.expressions ?? []).length > 0)).toBe(true);
   });
 
@@ -306,7 +315,7 @@ describe("röd tråd inom kapitlet", () => {
       const texts = [
         ...new Map(
           steps
-            .filter((s) => s.part === part && s.text && (s.phase === "traning" || s.phase === "aterkallning"))
+            .filter((s) => s.part === part && s.text && !s.short && (s.phase === "traning" || s.phase === "aterkallning"))
             .map((s) => [s.textKey, s]),
         ).values(),
       ];
@@ -418,7 +427,7 @@ describe("träningen prövar samma förmåga på flera sätt", () => {
 
   it("låter skrivuppgifternas id ligga fast när nya övningar läggs till", () => {
     for (const s of practice) {
-      if (s.task.kind === "click") expect(s.id).toMatch(/_(edda|kombo)$/);
+      if (s.task.kind === "click") expect(s.id).toMatch(/_(edda|kombo|fraga|oklart|stopp|granska|forsvara|motivera|kronika|recension|berattelse)$/);
       if (s.task.kind === "sort") expect(s.id).toMatch(/_sortera$/);
     }
     expect(new Set(practice.map((s) => s.id)).size).toBe(practice.length);
@@ -691,7 +700,7 @@ describe("kontrollen före nästa kapitel: en text till i elevens eget intresse"
   const all = INTERESTS.flatMap((i) => [1, 2, 3, 4].map((part) => ({ interest: i.id, part, steps: bonusSteps(part, i.id) })));
 
   it("finns för varje del och intresse, med en klickuppgift och en skrivuppgift med stöd", () => {
-    expect(all).toHaveLength(12);
+    expect(all).toHaveLength(4 * INTERESTS.length);
     for (const { part, interest, steps } of all) {
       expect(steps.map((s) => s.task.kind), `del ${part} ${interest}`).toEqual(["click", "free"]);
       for (const s of steps) {
@@ -723,7 +732,7 @@ describe("kontrollen före nästa kapitel: en text till i elevens eget intresse"
   it("använder texter som eleven inte har läst tidigare i lektionen", () => {
     const used = new Set(allSteps.map((s) => s.text?.title).filter(Boolean));
     const titles = all.map((x) => x.steps[0].text!.title);
-    expect(new Set(titles).size).toBe(12);
+    expect(new Set(titles).size).toBe(4 * INTERESTS.length);
     for (const t of titles) expect(used.has(t), t).toBe(false);
   });
 });

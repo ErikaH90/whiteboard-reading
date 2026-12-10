@@ -3,6 +3,9 @@ import {
   DIAGNOS_MINUTES,
   INTERESTS,
   MAX_LEVEL,
+  MORE_TOPICS,
+  OPTIONAL_PICK,
+  OPTIONAL_TASKS,
   PARTS,
   START_PROFILE,
   adaptProfile,
@@ -25,9 +28,16 @@ import {
   isSupportFree,
   paragraphsFor,
   partFor,
+  prepareFor,
+  sentencesOf,
+  shownAt,
+  withChoices,
+  withOwnQuestions,
   type AdaptState,
 } from "../../app/lesson/flow";
-import type { Phase, ReadingText } from "../../app/lesson/types";
+import { READING_LOG } from "../../app/lesson/content/logg";
+import { parseProfile } from "../../app/lesson/profileStore";
+import type { LessonStep, Phase, ReadingText } from "../../app/lesson/types";
 
 const TEXT: ReadingText = {
   title: "Test",
@@ -143,8 +153,9 @@ describe.each(INTERESTS.map((i) => i.id))("buildSteps(%s)", (interest) => {
     const recallWithText = partSteps.filter((s) => s.phase === "aterkallning" && s.text);
     expect(practice.length).toBeGreaterThanOrEqual(2);
     expect(recallWithText.length).toBeGreaterThanOrEqual(1);
-    expect(practice.every((s) => s.leveled)).toBe(true);
-    expect(recallWithText.every((s) => s.leveled)).toBe(true);
+    // De korta texterna sist i del 1 finns bara i en nivå
+    expect(practice.every((s) => s.leveled || s.short)).toBe(true);
+    expect(recallWithText.every((s) => s.leveled || s.short)).toBe(true);
     expect(practice[0].textKey).not.toBe(recallWithText[0].textKey);
 
     // Delen avslutas med att strategin återkallas ur minnet, utan text
@@ -267,6 +278,7 @@ describe("lästeknik: Edda visar vad hon gör före och under läsningen", () =>
     "granska titeln",
     "layout",
     "bilden",
+    "vad vet jag redan",
     "förutspå",
     "frågor till texten",
     "skumläsa",
@@ -276,6 +288,18 @@ describe("lästeknik: Edda visar vad hon gör före och under läsningen", () =>
     "svåra ord",
   ])("visar tekniken: %s", (technique) => {
     expect(labels.some((l) => l.includes(technique))).toBe(true);
+  });
+
+  it("slutar läsningen med att tänka efter", () => {
+    expect(labels.some((l) => l.includes("efteråt"))).toBe(true);
+  });
+
+  it.each([2, 3, 4])("del %i: Edda förbereder läsningen och tar fram det hon redan vet", (part) => {
+    const before = buildSteps("natur").find((s) => s.part === part && s.id.endsWith("_innan"));
+    if (before?.task.kind !== "think_aloud") throw new Error("förberedelsen saknas");
+    const found = before.task.thoughts.map((t) => t.label.toLowerCase());
+    expect(found.some((l) => l.includes("förutspå"))).toBe(true);
+    expect(found.some((l) => l.includes("vad vet jag redan"))).toBe(true);
   });
 
   it("har bild och layout att peka på", () => {
@@ -317,8 +341,9 @@ describe("lärprofilen: en nivå per förmåga", () => {
   });
 
   it("låter den som är säker hoppa över uppvärmningen, men bara när ett eget svar följer", () => {
-    const first = steps.findIndex((s) => s.part === 4 && s.phase === "traning");
-    expect(steps[first].task.kind).toBe("choice");
+    // Före flervalsfrågan letar eleven upp svaret på sin egen fråga
+    const first = steps.findIndex((s) => s.part === 4 && s.phase === "traning" && s.task.kind === "choice");
+    expect(steps[first - 1].id.endsWith("_fraga")).toBe(true);
     expect(isWarmup(steps, first, START_PROFILE)).toBe(false);
     const sure = { ...START_PROFILE, resonera: { level: 3 as const, streak: 0 } };
     expect(isWarmup(steps, first, sure)).toBe(true);
@@ -431,7 +456,7 @@ describe("mer läsning på rätt nivå", () => {
 });
 
 describe("jämför två texter (analys med koppling till andra texter)", () => {
-  it.each(["sport", "gaming", "natur"] as const)("%s: del 4 slutar med en jämförelse utan stöd", (interest) => {
+  it.each(["sport", "gaming", "natur", "musik"] as const)("%s: del 4 slutar med en jämförelse utan stöd", (interest) => {
     const steps = buildSteps(interest);
     const compare = steps.filter((s) => s.compareWith);
     expect(compare).toHaveLength(1);
@@ -491,5 +516,469 @@ describe("stödtrappan: stödet minskar när eleven blir bättre", () => {
     expect(steps.map((s) => s.figure)).toEqual([true, true, false, false]);
     expect(steps.map((s) => s.point)).toEqual(["phrase", "paragraph", "none", "none"]);
     expect(steps.map((s) => s.questions)).toEqual([3, 2, 1, 1]);
+  });
+});
+
+describe("lässtrategierna: eleven övar på det Edda har visat", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+  const practiceText = (steps: LessonStep[], part: number) =>
+    steps.find((s) => s.part === part && s.phase === "traning" && !s.hook)!.text!;
+  const sentences = (text: ReadingText) => text.paragraphs.flatMap(sentencesOf);
+
+  it("aktiverar förkunskaper före träningstexten i del 2, 3 och 4", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [2, 3, 4]) {
+        const text = practiceText(steps, part);
+        expect(text.know?.options.length, `del ${part} ${interest}`).toBe(3);
+        expect(prepareFor(text, 1)?.kind).toBe("know");
+      }
+    }
+  });
+
+  it("låter eleven välja en egen fråga i del 2 och 4, och svaret står i en mening i grundtexten", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [2, 4]) {
+        const text = practiceText(steps, part);
+        expect(text.questions?.length, `del ${part} ${interest}`).toBe(3);
+        for (const q of text.questions ?? []) {
+          expect(sentences(text).filter((x) => x.includes(q.answer)).length, q.text).toBe(1);
+        }
+        // Frågan väljer eleven själv, så det stoppet finns kvar på alla nivåer
+        expect(prepareFor(text, 4)?.kind).toBe("ask");
+        const step = steps.find((s) => s.part === part && s.id.endsWith("_fraga"));
+        expect(step?.task.kind).toBe("click");
+      }
+    }
+  });
+
+  it("byter till frågan eleven valde", () => {
+    const steps = buildSteps("natur");
+    const step = steps.find((s) => s.part === 2 && s.id.endsWith("_fraga"))!;
+    const chosen = withOwnQuestions(steps, { [step.textKey!]: 2 }).find((s) => s.id === step.id)!;
+    const third = step.text!.questions![2];
+    if (chosen.task.kind !== "click") throw new Error("fel uppgiftstyp");
+    expect(chosen.task.prompt).toContain(`Du ville veta: ${third.text}`);
+    expect(chosen.task.items[0].phrase).toBe(third.answer);
+    // Utan val står den första frågan kvar
+    expect(withOwnQuestions(steps, {})).toEqual(steps);
+  });
+
+  it("övar inre bilder i del 2 och 3 och svåra ord i del 3 och 4", () => {
+    for (const { interest, steps } of all) {
+      const has = (part: number, suffix: string) =>
+        steps.some((s) => s.part === part && s.phase === "traning" && s.id.endsWith(suffix));
+      expect(has(2, "_bild") && has(3, "_bild"), `bild ${interest}`).toBe(true);
+      expect(has(3, "_oklart") && has(4, "_oklart"), `oklart ${interest}`).toBe(true);
+    }
+  });
+
+  it("reder ut ord som inte redan förklaras före läsningen, med exakt en rätt betydelse", () => {
+    for (const { steps } of all) {
+      for (const s of steps.filter((x) => x.id.endsWith("_oklart"))) {
+        if (s.task.kind !== "click" || !s.text) throw new Error("fel uppgiftstyp");
+        expect(s.task.conclude?.filter((c) => c.right)).toHaveLength(1);
+        expect(s.task.concludeAsk).toBeTruthy();
+        const taught = [...(s.text.glossary ?? []).map((g) => g.term), ...(s.text.expressions ?? []).map((e) => e.phrase)];
+        const word = s.task.concludeAsk!.match(/”(.+)”/)![1];
+        expect(taught).not.toContain(word);
+        for (const item of s.task.items) {
+          expect(sentences(s.text).some((x) => x.includes(item.phrase)), item.phrase).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe("eleven tänker medan hen läser och granskar texten", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+
+  it("stannar mitt i träningstexten i varje del, före alla andra uppgifter på texten", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [1, 2, 3, 4]) {
+        const onText = steps.filter((s) => s.part === part && s.phase === "traning" && !s.hook);
+        const stop = onText[0];
+        const shown = shownAt(stop.task);
+        expect(stop.id.endsWith("_stopp"), `del ${part} ${interest}`).toBe(true);
+        expect(shown).toBeGreaterThan(0);
+        expect(shown).toBeLessThan(stop.text!.paragraphs.length);
+        expect(onText.filter((s) => shownAt(s.task) !== undefined)).toHaveLength(1);
+      }
+    }
+  });
+
+  it("låter eleven svara på stoppet med ett klick i den del av texten som syns", () => {
+    for (const { steps } of all) {
+      for (const s of steps.filter((x) => x.id.endsWith("_stopp"))) {
+        if (s.task.kind !== "click") continue;
+        expect(s.task.need).toBe(1);
+        expect(s.task.conclude).toBeUndefined();
+        const visible = s.text!.paragraphs.slice(0, s.task.show).flatMap(sentencesOf);
+        for (const item of s.task.items) {
+          expect(visible.some((x) => x.includes(item.phrase)), item.phrase).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("granskar texten i del 1, 3 och 4: ett klick i texten och exakt ett rätt skäl", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [1, 3, 4]) {
+        const s = steps.find((x) => x.part === part && x.id.endsWith("_granska"));
+        if (s?.task.kind !== "click") throw new Error(`granskning saknas: del ${part} ${interest}`);
+        expect(s.phase).toBe("traning");
+        expect(s.task.conclude?.filter((c) => c.right)).toHaveLength(1);
+        const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+        for (const item of s.task.items) {
+          expect(sentences.some((x) => x.includes(item.phrase)), item.phrase).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("låter Edda granska texten när hon tänker högt i del 1 och 4", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [1, 4]) {
+        const labels = steps
+          .filter((s) => s.part === part && s.phase === "modellering")
+          .flatMap((s) => (s.task.kind === "think_aloud" ? s.task.thoughts.map((t) => t.label) : []));
+        expect(labels.some((l) => l.startsWith("Granska")), `del ${part} ${interest}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("texttyper: uppbyggnad och språk", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+
+  it("låter eleven dra dragen till två högar, med lika många kort i varje", () => {
+    for (const { interest, steps } of all) {
+      const s = steps.find((x) => x.part === 1 && x.id.endsWith("_dra"));
+      if (s?.task.kind !== "drag") throw new Error(`dra-uppgiften saknas: ${interest}`);
+      expect(s.task.piles).toEqual(["Uppbyggnad", "Språk"]);
+      expect(s.task.cards.filter((c) => c.pile === 0)).toHaveLength(2);
+      expect(s.task.cards.filter((c) => c.pile === 1)).toHaveLength(2);
+      expect(new Set(s.task.cards.map((c) => c.label)).size).toBe(s.task.cards.length);
+      // Korten ligger inte sorterade hög för hög
+      expect(s.task.cards.map((c) => c.pile).join("")).not.toMatch(/^0+1+$|^1+0+$/);
+      const base = s.text!.paragraphs.join(" ");
+      for (const card of s.task.cards) {
+        if (card.phrase) expect(base.includes(card.phrase), card.phrase).toBe(true);
+      }
+    }
+  });
+
+  it("bygger ut texterna i alla delar: underrubriker på högre nivåer, och ingress utom i del 3", () => {
+    for (const part of PARTS) {
+      for (const th of Object.values(part.themes)) {
+        for (const text of [th.practiceText, th.recallText]) {
+          if (text.source?.startsWith("Insändare")) continue;
+          // I del 3 ska eleven själv sammanfatta, så där finns ingen ingress som gör det åt hen
+          expect(text.layout?.[0], text.title).toBe(part.part === 3 ? undefined : "ingress");
+          const count = (level: 1 | 2 | 3) =>
+            paragraphsFor(text, level).filter((_, i) => text.layout?.[i] === "underrubrik");
+          expect(count(2).length, text.title).toBe(count(1).length + 1);
+          expect(count(3).length, text.title).toBe(count(1).length + 2);
+          // Först i del 4 har grundtexten en egen underrubrik
+          expect(count(1).length, text.title).toBe(part.part === 4 ? 1 : 0);
+          for (const h of count(3)) expect(h.split(" ").length, h).toBeLessThan(8);
+        }
+      }
+    }
+  });
+
+  it("bygger ut artiklarna i del 1: ingress i grundtexten och en underrubrik per högre nivå", () => {
+    for (const th of Object.values(PARTS[0].themes)) {
+      for (const text of [th.practiceText, th.recallText]) {
+        if (text.source?.startsWith("Insändare")) continue;
+        expect(text.layout?.[0], text.title).toBe("ingress");
+        for (const level of [2, 3] as const) {
+          const shown = paragraphsFor(text, level);
+          const headings = shown.filter((_, i) => text.layout?.[i] === "underrubrik");
+          expect(headings, `${text.title} nivå ${level}`).toHaveLength(level - 1);
+          for (const h of headings) expect(h.split(" ").length).toBeLessThan(8);
+        }
+        // På nivå 1 finns inga underrubriker än
+        expect(paragraphsFor(text, 1).some((_, i) => text.layout?.[i] === "underrubrik")).toBe(false);
+      }
+    }
+  });
+});
+
+describe("signalorden: försvara, motivera och bedöm", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+  const WORDS = { forsvara: "Försvara:", motivera: "Motivera:", granska: "Bedöm:" } as const;
+  const PLAN: Record<keyof typeof WORDS, number[]> = { forsvara: [3, 4], motivera: [1, 4], granska: [1, 3, 4] };
+
+  it("står först i uppgiften, och svaret börjar med ett klick i texten", () => {
+    for (const { interest, steps } of all) {
+      for (const [suffix, word] of Object.entries(WORDS)) {
+        for (const part of PLAN[suffix as keyof typeof WORDS]) {
+          const s = steps.find((x) => x.part === part && x.id.endsWith(`_${suffix}`));
+          if (s?.task.kind !== "click") throw new Error(`${word} saknas: del ${part} ${interest}`);
+          expect(s.task.prompt.startsWith(word), s.id).toBe(true);
+          expect(s.task.say?.toLowerCase()).toContain("signalordet");
+          expect(s.task.need).toBe(1);
+          const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+          for (const item of s.task.items) {
+            expect(sentences.some((x) => x.includes(item.phrase)), item.phrase).toBe(true);
+          }
+          // Försvara är ett enda klick. Motivera och bedöm slutar med ett val av skäl.
+          expect(s.task.conclude?.filter((c) => c.right).length ?? 0).toBe(suffix === "forsvara" ? 0 : 1);
+        }
+      }
+    }
+  });
+
+  it("möter eleven alla tre i det sista kapitlet, i ordningen försvara, motivera, bedöm", () => {
+    for (const { steps } of all) {
+      const ids = steps.filter((s) => s.part === 4).map((s) => s.id.split("_").at(-1));
+      const at = ["forsvara", "motivera", "granska"].map((x) => ids.indexOf(x));
+      expect(at.every((i) => i >= 0)).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    }
+  });
+});
+
+describe("sammanfatta stycke för stycke (GIST)", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+
+  it("har nyckelord för varje stycke i grundtexten, och orden står i sitt stycke", () => {
+    for (const { interest, steps } of all) {
+      const s = steps.find((x) => x.part === 3 && x.id.endsWith("_stycken"));
+      if (s?.task.kind !== "gist") throw new Error(`saknas: ${interest}`);
+      expect(s.task.keywords).toHaveLength(s.text!.paragraphs.length);
+      s.task.keywords.forEach((words, i) => {
+        expect(words.length).toBeGreaterThanOrEqual(2);
+        expect(words.length).toBeLessThanOrEqual(3);
+        const inParagraph = s.text!.paragraphs[i].split(/[^A-Za-zåäöÅÄÖé]+/);
+        for (const w of words) expect(inParagraph, `${interest} stycke ${i + 1}: ${w}`).toContain(w);
+      });
+    }
+  });
+
+  it("kommer före hitta kärnan, där eleven klickar i texten i stället för att skriva", () => {
+    for (const { steps } of all) {
+      const training = steps.filter((x) => x.part === 3 && x.phase === "traning");
+      const gist = training.findIndex((x) => x.id.endsWith("_stycken"));
+      const core = training.findIndex((x) => x.task.kind === "free" && x.task.pick?.mode === "core");
+      expect(gist).toBeGreaterThan(0);
+      expect(core).toBeGreaterThan(gist);
+    }
+  });
+
+  it("tonas bort: den som är säker på att sammanfatta hoppar över nyckelorden", () => {
+    const steps = buildSteps("gaming");
+    const gist = steps.findIndex((x) => x.id.endsWith("_stycken"));
+    expect(isWarmup(steps, gist, START_PROFILE)).toBe(false);
+    const sure = { ...START_PROFILE, sammanfatta: { level: 3 as const, streak: 0 } };
+    expect(isWarmup(steps, gist, sure)).toBe(true);
+  });
+});
+
+describe("fler intressen: Edda förbereder eleven på temat", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+  const practiceText = (steps: LessonStep[], part: number) =>
+    steps.find((s) => s.part === part && s.phase === "traning" && !s.hook)!.text!;
+
+  it("har fler intressen att välja än de tre som har egna texter", () => {
+    expect(MORE_TOPICS.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(MORE_TOPICS).size).toBe(MORE_TOPICS.length);
+    for (const name of MORE_TOPICS) {
+      expect(INTERESTS.some((i) => i.label.toLowerCase().includes(name.toLowerCase()))).toBe(false);
+    }
+  });
+
+  it("börjar med temat före varje träningstext när texten ligger utanför elevens intresse", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [1, 2, 3, 4]) {
+        const text = practiceText(steps, part);
+        expect(text.theme?.startsWith("Texten handlar om"), `del ${part} ${interest}`).toBe(true);
+        const first = prepareFor(text, 1, 0, "Musik");
+        if (first?.kind !== "theme") throw new Error("temat saknas");
+        expect(first.say).toContain("handlar inte om musik");
+        expect(first.say).toContain(text.theme!);
+        // Motståndet beror inte på textnivån, så stoppet finns kvar på alla nivåer
+        expect(prepareFor(text, 4, 0, "Musik")?.kind).toBe("theme");
+        // Den som läser om sitt eget intresse får inget sådant stopp
+        expect(prepareFor(text, 1)?.kind).not.toBe("theme");
+        // De andra stoppen kommer efter temat, i samma ordning som förut
+        expect(prepareFor(text, 1, 1, "Musik")).toEqual(prepareFor(text, 1, 0));
+      }
+    }
+  });
+
+  it("låter Edda säga vad hennes egen text handlar om när den är gemensam för alla intressen", () => {
+    for (const { steps } of all) {
+      for (const part of PARTS.filter((p) => p.part >= 2)) {
+        expect(part.model.text.theme?.startsWith("Min text handlar om"), part.title).toBe(true);
+        const first = steps.find((s) => s.part === part.part && s.task.kind === "think_aloud")!;
+        if (first.task.kind !== "think_aloud") throw new Error("fel uppgiftstyp");
+        expect(first.task.intro).toContain(part.model.text.theme!);
+      }
+    }
+  });
+});
+
+describe("fler sorters texter i del 1", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+
+  it("har en krönika, en recension och början på en novell för varje intresse, sist i träningen", () => {
+    for (const { interest, steps } of all) {
+      const short = steps.filter((s) => s.short && s.phase === "traning");
+      expect(short.map((s) => s.text!.source), interest).toEqual(["Krönika", "Recension", "Novell"]);
+      expect(short.map((s) => s.id.split("_").at(-1))).toEqual(["kronika", "recension", "berattelse"]);
+      const training = steps.filter((s) => s.part === 1 && s.phase === "traning");
+      expect(training.slice(-3)).toEqual(short);
+      for (const s of short) {
+        expect(s.part).toBe(1);
+        expect(s.leveled).toBe(false);
+        expect(s.bridge).toContain(s.text!.source!.toLowerCase());
+        // Några få rader: går att läsa på en halv minut
+        expect(s.text!.paragraphs.join(" ").split(" ").length).toBeLessThanOrEqual(60);
+      }
+    }
+  });
+
+  it("låter eleven visa texttypen med ett klick och välja vad som utmärker den", () => {
+    const titles = new Set<string>();
+    for (const { steps } of all) {
+      for (const s of steps.filter((x) => x.short && x.phase === "traning")) {
+        if (s.task.kind !== "click") throw new Error("fel uppgiftstyp");
+        expect(s.task.need).toBe(1);
+        expect(s.task.conclude?.filter((c) => c.right)).toHaveLength(1);
+        const sentences = s.text!.paragraphs.flatMap(sentencesOf);
+        for (const item of s.task.items) {
+          expect(sentences.filter((x) => x.includes(item.phrase)), item.phrase).toHaveLength(1);
+        }
+        // Minst en mening i texten är inte ett rätt svar, så klicket betyder något
+        const hits = sentences.filter((x) => s.task.kind === "click" && s.task.items.some((i) => x.includes(i.phrase)));
+        expect(hits.length, s.id).toBeLessThan(sentences.length);
+        titles.add(s.text!.title);
+      }
+    }
+    expect(titles.size).toBe(3 * INTERESTS.length);
+  });
+
+  it("säger i kontrasttexten att den inte är sakprosa", () => {
+    for (const { steps } of all) {
+      const story = steps.find((s) => s.id.endsWith("_berattelse"))!;
+      if (story.task.kind !== "click") throw new Error("fel uppgiftstyp");
+      expect(story.task.say).toContain("inte sakprosa");
+    }
+  });
+});
+
+describe("de nya texttyperna kommer tillbaka i återkallningen", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+
+  it("har en kort krönika eller recension sist i återkallningen i del 1, utan stöd", () => {
+    const kinds = new Set<string>();
+    for (const { interest, steps } of all) {
+      const recall = steps.filter((s) => s.part === 1 && s.phase === "aterkallning" && s.text);
+      const s = recall.at(-1)!;
+      expect(s.short, interest).toBe(true);
+      if (s.task.kind !== "choice") throw new Error("fel uppgiftstyp");
+      expect(s.task.hint).toBeUndefined();
+      // Källraden avslöjar inte vilken sorts text det är
+      expect(s.text!.source).toBe("Kort text");
+      const right = s.task.options.filter((o) => o.isCorrect);
+      expect(right).toHaveLength(1);
+      kinds.add(right[0].text.split(":")[0]);
+      // Eleven har inte läst texten tidigare i lektionen
+      expect(steps.filter((x) => x.text?.title === s.text!.title)).toHaveLength(1);
+    }
+    expect(kinds).toEqual(new Set(["En krönika", "En recension"]));
+  });
+});
+
+describe("läsloggen: eleven får syn på hur hen själv läser", () => {
+  const steps = buildSteps("musik");
+
+  it("ligger sist i lektionen, efter slutdiagnosen och före läsprofilen", () => {
+    const at = steps.findIndex((s) => s.id === "logg");
+    expect(steps[at - 1].phase).toBe("diagnos");
+    expect(steps[at + 1].id).toBe("resultat");
+    expect(steps.at(-1)!.id).toBe("resultat");
+    expect(steps[at].task).toBe(READING_LOG);
+  });
+
+  it("är kort: fyra frågor med ett klick var, och ett råd från Edda till varje svar", () => {
+    expect(READING_LOG.questions.map((q) => q.id)).toEqual(["fastnar", "ord", "strategi", "onskar"]);
+    for (const question of READING_LOG.questions) {
+      expect(question.ask.endsWith("?")).toBe(true);
+      expect(question.options).toHaveLength(4);
+      expect(new Set(question.options.map((o) => o.text)).size).toBe(4);
+      for (const option of question.options) {
+        expect(option.text.split(" ").length).toBeLessThanOrEqual(9);
+        expect(option.reply.length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it("sparar bara svar som finns bland alternativen", () => {
+    const answer = READING_LOG.questions[1].options[0].text;
+    const saved = parseProfile(JSON.stringify({ log: { ord: answer, fastnar: "något annat", okand: answer } }));
+    expect(saved.log).toEqual({ ord: answer });
+    expect(parseProfile(null).log).toEqual({});
+  });
+});
+
+describe("elevens val: två av de valbara uppgifterna", () => {
+  const all = INTERESTS.map((i) => ({ interest: i.id, steps: buildSteps(i.id) }));
+  const menuOf = (steps: LessonStep[], part: number) =>
+    steps.find((s) => s.part === part && s.task.kind === "menu");
+
+  it("finns i del 1, 3 och 4, där det finns minst tre att välja mellan", () => {
+    for (const { interest, steps } of all) {
+      for (const part of [1, 3, 4]) {
+        const menu = menuOf(steps, part);
+        if (menu?.task.kind !== "menu") throw new Error(`valet saknas: del ${part} ${interest}`);
+        expect(menu.task.pick).toBe(OPTIONAL_PICK);
+        expect(menu.task.options.length).toBeGreaterThanOrEqual(3);
+        const optional = steps.filter((s) => s.optional === menu.id);
+        expect(optional.map((s) => s.id)).toEqual(menu.task.options.map((o) => o.id));
+        // Valet kommer före uppgifterna, så att inget som redan är gjort tas bort
+        expect(steps.indexOf(menu)).toBeLessThan(steps.indexOf(optional[0]));
+        for (const option of menu.task.options) {
+          expect(option.name).toBe(OPTIONAL_TASKS[option.id.split("_").at(-1)!].name);
+          expect(option.about.split(" ").length).toBeLessThanOrEqual(10);
+        }
+      }
+      // I del 2 finns för få valbara uppgifter, så där gör eleven dem som förut
+      expect(menuOf(steps, 2)).toBeUndefined();
+      expect(steps.some((s) => s.part === 2 && s.optional)).toBe(false);
+    }
+  });
+
+  it("tar bort de uppgifter eleven inte valde, och bara dem", () => {
+    for (const { steps } of all) {
+      const menu = menuOf(steps, 3)!;
+      if (menu.task.kind !== "menu") throw new Error("fel uppgiftstyp");
+      const chosen = menu.task.options.slice(0, OPTIONAL_PICK).map((o) => o.id);
+      const after = withChoices(steps, { [menu.id]: chosen });
+      const dropped = menu.task.options.length - OPTIONAL_PICK;
+      expect(after).toHaveLength(steps.length - dropped);
+      expect(after.filter((s) => s.optional === menu.id).map((s) => s.id)).toEqual(chosen);
+      // Kärnuppgifterna står kvar, och de andra delarnas valbara uppgifter är orörda
+      expect(after.filter((s) => !s.optional)).toEqual(steps.filter((s) => !s.optional));
+      expect(after.filter((s) => s.part === 4)).toEqual(steps.filter((s) => s.part === 4));
+      // Utan val står allt kvar
+      expect(withChoices(steps, {})).toEqual(steps);
+    }
+  });
+
+  it("gör träningen kortare i del 3 och 4", () => {
+    const steps = buildSteps("sport");
+    const onText = (list: LessonStep[], part: number) =>
+      list.filter((s) => s.part === part && s.id.includes("_trana_") && s.task.kind !== "menu").length;
+    const choices: Record<string, string[]> = {};
+    for (const part of [1, 3, 4]) {
+      const menu = menuOf(steps, part)!;
+      if (menu.task.kind === "menu") choices[menu.id] = menu.task.options.slice(0, OPTIONAL_PICK).map((o) => o.id);
+    }
+    const after = withChoices(steps, choices);
+    expect(onText(after, 3)).toBe(onText(steps, 3) - 3);
+    expect(onText(after, 4)).toBe(onText(steps, 4) - 2);
+    expect(onText(after, 1)).toBe(onText(steps, 1) - 1);
   });
 });
