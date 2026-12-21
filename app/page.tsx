@@ -86,8 +86,13 @@ import { READING_LOG } from "./lesson/content/logg";
 import {
   CHOICE_LEVEL,
   EMPTY_MAP,
+  LEVEL_LABELS,
+  MAP_CATEGORIES,
+  MAP_LABELS,
   countsOnMap,
+  criteriaLabel,
   defaultTip,
+  readyForDiagnos,
   earnedLevel,
   levelOf,
   levelUpMessage,
@@ -555,6 +560,8 @@ export default function CompleteWhiteboardSystem() {
   const [selectedCategory, setSelectedCategory] = useState<QuestionCategory | null>(null);
   // Läskartan öppnad från sidhuvudet, ovanpå det eleven håller på med
   const [mapOpen, setMapOpen] = useState(false);
+  // Läskartan visad för läraren, med kunskapskravens ord
+  const [teacherView, setTeacherView] = useState(false);
   // Felmönster: vilka krav eleven oftast missar, per förmåga. Sparas i lärprofilen.
   const [weak, setWeak] = useState<Weak>({});
   // Var eleven är i lektionen, så att hen kan fortsätta där nästa gång
@@ -2638,10 +2645,54 @@ export default function CompleteWhiteboardSystem() {
         selected={selectedCategory}
         onSelect={(c) => setSelectedCategory(c === selectedCategory ? null : c)}
       />
-      <ReadingMapLegend category={selectedCategory ?? undefined} />
+      <ReadingMapLegend />
       <p className="text-lg text-zinc-500 text-center">
         Grön betyder redo. Klicka på en del för tips och mer träning.
       </p>
+      <button
+        onClick={() => setTeacherView((v) => !v)}
+        aria-expanded={teacherView}
+        className="font-whiteboard text-lg text-[#1F6FB2] underline-offset-4 hover:underline"
+      >
+        {teacherView ? "Dölj lärarvyn" : "Visa min läskarta för läraren"}
+      </button>
+      {/* Lärarvyn: samma nivåer med kunskapskravens ord, textnivå och felmönster */}
+      {teacherView && (
+        <div className="w-full max-w-2xl space-y-2 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
+          <p className="text-sm font-bold text-zinc-900">Till läraren</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-zinc-700">
+              <thead className="text-xs uppercase tracking-wide text-zinc-500">
+                <tr>
+                  <th className="py-1.5 pr-3 font-semibold">Förmåga</th>
+                  <th className="py-1.5 pr-3 font-semibold">På kartan</th>
+                  <th className="py-1.5 pr-3 font-semibold">Kunskapskraven</th>
+                  <th className="py-1.5 pr-3 font-semibold">Textnivå</th>
+                  <th className="py-1.5 font-semibold">Saknas oftast</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MAP_CATEGORIES.map((c) => (
+                  <tr key={c} className="border-t border-zinc-200 align-top">
+                    <td className="py-1.5 pr-3 font-semibold text-zinc-900">{MAP_LABELS[c]}</td>
+                    <td className="py-1.5 pr-3">{LEVEL_LABELS[readingMap[c]]}</td>
+                    <td className="py-1.5 pr-3">{criteriaLabel(c, readingMap[c])}</td>
+                    <td className="py-1.5 pr-3">
+                      {profile[c].level} av {MAX_LEVEL}
+                    </td>
+                    <td className="py-1.5">{mostMissed(weak, c)?.toLowerCase() ?? "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-zinc-500">
+            Kartan visar den högsta nivå eleven har visat i varje förmåga. Svar som kom till med
+            ledtråd eller efter ett nytt försök räknas högst som bra start (grundläggande).
+            Redo för slutdiagnos: {readyForDiagnos(readingMap) ? "ja" : "inte än"}.
+          </p>
+        </div>
+      )}
       {/* Vägen mot slutmålet: hur lång text eleven har klarat hittills */}
       <div className="w-full max-w-md space-y-1.5">
         <div className="h-2 overflow-hidden rounded-full bg-zinc-200">

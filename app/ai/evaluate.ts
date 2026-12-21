@@ -76,6 +76,7 @@ DINA REGLER VID BEDÖMNING (Hattie & Sadler):
    - valutvecklad: mycket god läsförståelse. Svaret uppfyller målet med precision och nyans, och inget väsentligt saknas.
    För kategorin sammanfatta gäller säkerheten: grundlaggande = sammanfattar med viss säkerhet (ämnet finns, men något viktigt saknas eller detaljer tar plats), utvecklad = med god säkerhet (ämne och huvudpoänger, egna ord), valutvecklad = med mycket god säkerhet (allt väsentligt, inget onödigt, träffsäkra egna ord).
    För kategorin resonera räknas nivån ut av systemet utifrån fältet reasoning (se punkt 10). nextStep ska då peka mot nästa nivå: från enkelt till utvecklat ("förklara varför och vad det leder till"), från utvecklat till välutvecklat ("ta med andra sidan" eller "vad betyder det i ett större sammanhang?").
+   Nivåorden ovan är bara för dig. Eleven ser nivåerna som "bra start", "på god väg" och "du är där!". Skriv aldrig enkelt, utvecklat, välutvecklat, grundläggande, god eller mycket god som nivå i strength, nextStep eller boardFeedback. Säg i stället konkret vad eleven ska göra.
    Stavning och språklig korrekthet påverkar aldrig quality.
 8. checks: gå igenom BOCKLISTAN i ordning och ge ett värde per rad: true om det finns i elevens svar, annars false. Lika många värden som rader.
 9. quote: en kort fras ORDAGRANT ur TEXTUNDERLAGET (högst 12 ord, exakt som den står) som du pekar på. Om passed = true: det ställe som elevens svar bygger på. Om passed = false: det ställe eleven bör titta närmare på. Tom sträng om det inte finns någon text.

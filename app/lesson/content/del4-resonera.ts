@@ -161,21 +161,22 @@ export const DEL4: PartDefinition = {
       ],
       summary: "Svara utförligt: poängen styr längden → ungefär en sak per poäng → läs om frågan sist.",
     },
-    // Tre elevexempel, ett på varje nivå i kunskapskraven: enkelt, utvecklat
-    // och välutvecklat resonemang. Eleven ser vad som skiljer nivåerna åt.
+    // Tre elevexempel, ett på varje nivå på läskartan: bra start, på god väg
+    // och du är där! Bakom dem ligger kunskapskravens enkelt, utvecklat och
+    // välutvecklat resonemang. Eleven ser vad som skiljer nivåerna åt.
     example: {
       kind: "choice",
       category: "resonera",
-      prompt: "Alla tre svaren är bra. Vilket är välutvecklat?",
+      prompt: "Alla tre svaren är bra. Vilket har kommit ända fram?",
       // Edda säger uppgiften. På tavlan står bara frågan och svaren.
       say:
-        "Frågan var: vilka nackdelar kan fyradagarsvecka ha? Tre elever har svarat, och alla tre svaren är bra. Ett är enkelt, ett är utvecklat och ett är välutvecklat. Läs dem. Vilket är välutvecklat?",
+        "Frågan var: vilka nackdelar kan fyradagarsvecka ha? Tre elever har svarat, och alla tre svaren är bra. Ett är en bra start, ett är på god väg och ett har kommit ända fram. Läs dem. Vilket har kommit ända fram?",
       options: [
         {
           id: "A",
           text: "En nackdel är att skoldagarna blir längre. I texten står det att vissa elever är helt slut när de kommer hem.",
           isCorrect: false,
-          level: { step: 1, name: "Enkelt resonemang", why: "Hittar ett belägg i texten och säger vad det visar." },
+          level: { step: 1, name: "Bra start", why: "Hittar ett belägg i texten och säger vad det visar." },
         },
         {
           id: "B",
@@ -183,7 +184,7 @@ export const DEL4: PartDefinition = {
           isCorrect: false,
           level: {
             step: 2,
-            name: "Utvecklat resonemang",
+            name: "På god väg",
             why: "Tolkar belägget och analyserar orsak och följd i flera led.",
           },
         },
@@ -193,15 +194,15 @@ export const DEL4: PartDefinition = {
           isCorrect: true,
           level: {
             step: 3,
-            name: "Välutvecklat resonemang",
+            name: "Du är där!",
             why: "Analyserar också andra sidan och sätter in frågan i ett större sammanhang.",
           },
         },
       ],
       correctFeedback:
-        "Rätt! Svar A hittar ett belägg, och det är ett enkelt resonemang. Svar B förklarar också varför och vad det leder till. Då är det utvecklat. Svar C väger dessutom in andra sidan och lyfter blicken från texten. Då blir det välutvecklat.",
+        "Rätt! Svar A hittar ett belägg, och det är en bra start. Svar B förklarar också varför och vad det leder till. Då är det på god väg. Svar C väger dessutom in andra sidan och lyfter blicken från texten. Då är det där.",
       incorrectFeedback:
-        "Svar C är det välutvecklade. Svar A hittar ett belägg, och det är ett enkelt resonemang. Svar B förklarar också varför och vad det leder till, och då är det utvecklat. Svar C väger dessutom in andra sidan och lyfter blicken från texten.",
+        "Svar C har kommit ända fram. Svar A hittar ett belägg, och det är en bra start. Svar B förklarar också varför och vad det leder till, och då är det på god väg. Svar C väger dessutom in andra sidan och lyfter blicken från texten.",
     },
   },
 

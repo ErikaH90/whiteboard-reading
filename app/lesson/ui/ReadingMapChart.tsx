@@ -1,7 +1,6 @@
 import type { QuestionCategory } from "../types";
 import {
   LEVEL_LABELS,
-  levelLabel,
   MAP_CATEGORIES,
   MAP_LABELS,
   readyForDiagnos,
@@ -10,14 +9,18 @@ import {
 } from "../progress";
 
 // ============================================================================
-// Läskartan: en cirkel med en "tårtbit" per förmåga och tre ringar per bit
-// (grundläggande, utvecklad, välutvecklad). Gult = grunden finns, grönt = redo.
+// Läskartan: en cirkel med en "tårtbit" per förmåga och tre ringar per bit.
+// Varje nivå har sin färg: gult = bra start, ljusgrönt = på god väg och
+// mörkgrönt = du är där! Fyllningen har mjuka, vågiga kanter som löper ihop
+// mellan bitarna. Grönt betyder redo.
 // ============================================================================
 
-const YELLOW = "#EDD06A";
-const GREEN = "#6FB076";
-const EMPTY_STROKE = "#E5E5EC";
-const ACTIVE_STROKE = "#C9C9D6";
+const YELLOW = "#F2C744";
+const LIGHT_GREEN = "#52B256";
+const DARK_GREEN = "#3B9441";
+/** Färgen på varje ring, inifrån och ut. */
+const RING_COLORS = [YELLOW, LIGHT_GREEN, DARK_GREEN];
+const OUTLINE = "#C9CAD6";
 const PURPLE = "#6248C9";
 
 /** Ringarnas inner- och ytterradie, inifrån och ut. */
@@ -26,6 +29,8 @@ const RINGS: [number, number][] = [
   [66, 98],
   [102, 134],
 ];
+const INNER = RINGS[0][0];
+const OUTER = RINGS[2][1];
 const SLICE = 360 / (MAP_CATEGORIES.length + 1); // + biten "Redo för slutdiagnos"
 const PAD = 2.5;
 
@@ -35,8 +40,9 @@ function point(r: number, deg: number): [number, number] {
   return [r * Math.sin(rad), -r * Math.cos(rad)];
 }
 
+const f = (n: number) => n.toFixed(2);
+
 function arcPath(r1: number, r2: number, from: number, to: number): string {
-  const f = (n: number) => n.toFixed(2);
   const [x1, y1] = point(r2, from);
   const [x2, y2] = point(r2, to);
   const [x3, y3] = point(r1, to);
@@ -45,14 +51,46 @@ function arcPath(r1: number, r2: number, from: number, to: number): string {
   return `M${f(x1)} ${f(y1)} A${r2} ${r2} 0 ${large} 1 ${f(x2)} ${f(y2)} L${f(x3)} ${f(y3)} A${r1} ${r1} 0 ${large} 0 ${f(x4)} ${f(y4)} Z`;
 }
 
-/** Färgen på ring nummer `ring` (0 = innerst) när eleven är på nivån `level`. */
-function ringFill(level: MapLevel, ring: number): string {
-  if (ring >= level) return "#FFFFFF";
-  return level === 1 ? YELLOW : GREEN;
+/** Bara bågen, utan fyllning: hjälplinjen mellan två ringar. */
+function arcLine(r: number, from: number, to: number): string {
+  const [x1, y1] = point(r, from);
+  const [x2, y2] = point(r, to);
+  return `M${f(x1)} ${f(y1)} A${r} ${r} 0 0 1 ${f(x2)} ${f(y2)}`;
+}
+
+/**
+ * Den vågiga ytterkanten för ring nummer `ring`. Kanten beror bara på vinkeln,
+ * så två grannbitar på samma nivå möts utan skarv. Den gula ringen får en
+ * topp mitt i varje bit, som en stjärna; de gröna böljar friare.
+ */
+function wavyRadius(ring: number, deg: number): number {
+  const t = (deg * Math.PI) / 180;
+  switch (ring) {
+    case 0:
+      return 55 + 7 * Math.cos(6 * (t - Math.PI / 6));
+    case 1:
+      return 90 + 5 * Math.sin(3 * t + 0.6) + 3 * Math.sin(5 * t + 2.1);
+    default:
+      return 124 + 6 * Math.sin(2 * t + 1.3) + 3 * Math.sin(7 * t + 0.4);
+  }
+}
+
+/** Fylld yta från mitten ut till ringens vågiga kant, inom en bit. */
+function blobPath(ring: number, from: number, to: number): string {
+  const steps = Math.max(8, Math.ceil(to - from));
+  const pts: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const deg = from + ((to - from) * i) / steps;
+    const [x, y] = point(wavyRadius(ring, deg), deg);
+    pts.push(`${f(x)} ${f(y)}`);
+  }
+  const [ix, iy] = point(INNER, to);
+  const [jx, jy] = point(INNER, from);
+  return `M${pts.join(" L")} L${f(ix)} ${f(iy)} A${INNER} ${INNER} 0 0 0 ${f(jx)} ${f(jy)} Z`;
 }
 
 function summary(map: ReadingMap): string {
-  return MAP_CATEGORIES.map((c) => `${MAP_LABELS[c]}: ${levelLabel(c, map[c])}`).join(", ");
+  return MAP_CATEGORIES.map((c) => `${MAP_LABELS[c]}: ${LEVEL_LABELS[map[c]]}`).join(", ");
 }
 
 export function ReadingMapChart({
@@ -71,6 +109,7 @@ export function ReadingMapChart({
   const readyFrom = MAP_CATEGORIES.length * SLICE + PAD;
   const readyTo = 360 - PAD;
   const [readyX, readyY] = point(86, (readyFrom + readyTo) / 2);
+  const stroke = mini ? 3 : 1.5;
 
   return (
     <svg
@@ -87,14 +126,15 @@ export function ReadingMapChart({
         const [lx, ly] = point(152, mid);
         const side = Math.sin((mid * Math.PI) / 180);
         const interactive = !mini && !!onSelect;
+        const isSelected = selected === category;
         return (
           <g
             key={category}
             {...(interactive && {
               role: "button",
               tabIndex: 0,
-              "aria-label": `${MAP_LABELS[category]}: ${levelLabel(category, level)}. Visa tips av Edda.`,
-              "aria-pressed": selected === category,
+              "aria-label": `${MAP_LABELS[category]}: ${LEVEL_LABELS[level]}. Visa tips av Edda.`,
+              "aria-pressed": isSelected,
               onClick: () => onSelect(category),
               onKeyDown: (e: React.KeyboardEvent) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -102,26 +142,34 @@ export function ReadingMapChart({
                   onSelect(category);
                 }
               },
-              className: "cursor-pointer outline-none [&:focus-visible_path]:stroke-[#3B62E3]",
+              className: "cursor-pointer outline-none [&:focus-visible_.slice-outline]:stroke-[#3B62E3]",
             })}
           >
-            {RINGS.map(([r1, r2], ring) => (
-              <path
-                key={ring}
-                d={arcPath(r1, r2, from, to)}
-                fill={ringFill(level, ring)}
-                stroke={
-                  selected === category
-                    ? PURPLE
-                    : ring < level
-                      ? "none"
-                      : level > 0
-                        ? ACTIVE_STROKE
-                        : EMPTY_STROKE
-                }
-                strokeWidth={mini ? 3 : 1.5}
-              />
-            ))}
+            {/* Biten och hjälplinjerna mellan ringarna */}
+            <path d={arcPath(INNER, OUTER, from, to)} fill="#FFFFFF" />
+            {!mini &&
+              RINGS.slice(0, 2).map(([, r2], ring) => (
+                <path
+                  key={ring}
+                  d={arcLine((r2 + RINGS[ring + 1][0]) / 2, from, to)}
+                  fill="none"
+                  stroke={OUTLINE}
+                  strokeWidth={stroke}
+                />
+              ))}
+            {/* Fyllningen: ytterst först, så att de inre färgerna hamnar ovanpå */}
+            {[2, 1, 0]
+              .filter((ring) => ring < level)
+              .map((ring) => (
+                <path key={ring} d={blobPath(ring, from, to)} fill={RING_COLORS[ring]} />
+              ))}
+            <path
+              className="slice-outline"
+              d={arcPath(INNER, OUTER, from, to)}
+              fill="none"
+              stroke={isSelected ? PURPLE : OUTLINE}
+              strokeWidth={isSelected ? stroke * 2 : stroke}
+            />
             {!mini && (
               <text
                 x={lx}
@@ -129,7 +177,7 @@ export function ReadingMapChart({
                 dominantBaseline="middle"
                 textAnchor={side > 0.3 ? "start" : side < -0.3 ? "end" : "middle"}
                 fontSize={19}
-                fill={level > 0 || selected === category ? "#18181B" : "#9CA3AF"}
+                fill={level > 0 || isSelected ? "#18181B" : "#9CA3AF"}
                 className="font-whiteboard"
               >
                 {MAP_LABELS[category]}
@@ -141,10 +189,10 @@ export function ReadingMapChart({
 
       {/* Sista biten: redo för slutdiagnosen */}
       <path
-        d={arcPath(RINGS[0][0], RINGS[2][1], readyFrom, readyTo)}
-        fill={ready ? GREEN : "#F1F2F6"}
-        stroke={ready ? "none" : ACTIVE_STROKE}
-        strokeWidth={mini ? 3 : 1.5}
+        d={arcPath(INNER, OUTER, readyFrom, readyTo)}
+        fill={ready ? DARK_GREEN : "#F1F2F6"}
+        stroke={ready ? "none" : OUTLINE}
+        strokeWidth={stroke}
         strokeDasharray={ready ? undefined : "5 4"}
       />
       {!mini && (
@@ -172,22 +220,17 @@ export function ReadingMapChart({
   );
 }
 
-/** Förklaringen under kartan. */
-export function ReadingMapLegend({ category }: { category?: QuestionCategory }) {
-  // Med en förmåga vald visas kunskapskravens ord för just den
-  const label = (level: MapLevel) => (category ? levelLabel(category, level) : LEVEL_LABELS[level]);
-  const items: { label: string; fill: string; width: string }[] = [
-    { label: label(1), fill: YELLOW, width: "34%" },
-    { label: label(2), fill: GREEN, width: "67%" },
-    { label: label(3), fill: GREEN, width: "100%" },
-  ];
+/** Förklaringen under kartan: en färg per nivå. */
+export function ReadingMapLegend() {
+  const items = ([1, 2, 3] as const).map((level) => ({
+    label: LEVEL_LABELS[level],
+    fill: RING_COLORS[level - 1],
+  }));
   return (
     <ul className="flex flex-wrap justify-center gap-x-7 gap-y-2">
       {items.map((it) => (
         <li key={it.label} className="font-whiteboard flex items-center gap-2.5 text-xl text-zinc-800">
-          <span className="block h-4 w-10 overflow-hidden rounded-[5px] bg-[#E9EAEF]">
-            <span className="block h-full" style={{ width: it.width, background: it.fill }} />
-          </span>
+          <span className="block h-4 w-9 rounded-[6px]" style={{ background: it.fill }} />
           {it.label}
         </li>
       ))}
@@ -196,7 +239,7 @@ export function ReadingMapLegend({ category }: { category?: QuestionCategory }) 
 }
 
 /** Den lilla "tårtbiten" som Edda ger efter ett bedömt svar. */
-export function LevelWedge({ level, category }: { level: MapLevel; category?: QuestionCategory }) {
+export function LevelWedge({ level }: { level: MapLevel; category?: QuestionCategory }) {
   const rings: [number, number][] = [
     [14, 26],
     [30, 42],
@@ -209,15 +252,13 @@ export function LevelWedge({ level, category }: { level: MapLevel; category?: Qu
           <path
             key={ring}
             d={arcPath(r1, r2, -32, 32)}
-            fill={ringFill(level, ring)}
-            stroke={ring < level ? "none" : ACTIVE_STROKE}
+            fill={ring < level ? RING_COLORS[ring] : "#FFFFFF"}
+            stroke={ring < level ? "none" : OUTLINE}
             strokeWidth={2}
           />
         ))}
       </svg>
-      <span className="text-center text-xs text-zinc-500">
-        {category ? levelLabel(category, level) : LEVEL_LABELS[level]}
-      </span>
+      <span className="text-center text-xs text-zinc-500">{LEVEL_LABELS[level]}</span>
     </span>
   );
 }

@@ -3,15 +3,16 @@ import type { Phase, QuestionCategory } from "./types";
 // ============================================================================
 // Läskartan: elevens visade nivå per förmåga.
 //
-// Nivåerna följer betygsstegen i årskurs 9: grundläggande, utvecklad och
-// välutvecklad. AI-Edda bedömer nivån på varje fritextsvar, och kartan visar
+// Tre nivåer som eleven ser som bra start, på god väg och du är där! Bakom
+// dem ligger betygsstegen i årskurs 9 (grundläggande, utvecklad och
+// välutvecklad). AI-Edda bedömer nivån på varje fritextsvar, och kartan visar
 // den högsta nivå eleven har visat i varje förmåga.
 // ============================================================================
 
 /** Nivån på ett enskilt svar, som AI-bedömningen anger den. */
 export type Quality = "inte_an" | "grundlaggande" | "utvecklad" | "valutvecklad";
 
-/** 0 = inte visat än, 1 = grundläggande, 2 = utvecklad, 3 = välutvecklad. */
+/** 0 = inte visat än, 1 = bra start, 2 = på god väg, 3 = du är där! */
 export type MapLevel = 0 | 1 | 2 | 3;
 
 export type ReadingMap = Record<QuestionCategory, MapLevel>;
@@ -33,18 +34,19 @@ export const MAP_LABELS: Record<QuestionCategory, string> = {
   resonera: "Resonera",
 };
 
+/** Nivåorden som eleven ser, på kartan och i Eddas återkoppling. */
 export const LEVEL_LABELS: Record<MapLevel, string> = {
   0: "inte visat än",
-  1: "grundläggande",
-  2: "utvecklad",
-  3: "välutvecklad",
+  1: "bra start",
+  2: "på god väg",
+  3: "du är där!",
 };
 
 /**
- * Nivåorden så som kunskapskraven i svenska för årskurs 9 uttrycker dem:
+ * Nivåerna med kunskapskravens ord i svenska för årskurs 9, för läraren:
  * läsförståelsen är grundläggande, god eller mycket god; eleven sammanfattar
  * med viss, god eller mycket god säkerhet; resonemangen är enkla, utvecklade
- * eller välutvecklade.
+ * eller välutvecklade. Eleven ser bara LEVEL_LABELS.
  */
 const CRITERIA_WORDS: Record<QuestionCategory, [string, string, string]> = {
   texttyp: ["grundläggande", "god", "mycket god"],
@@ -54,8 +56,8 @@ const CRITERIA_WORDS: Record<QuestionCategory, [string, string, string]> = {
   resonera: ["enkelt", "utvecklat", "välutvecklat"],
 };
 
-/** Nivån med kunskapskravens ord för just den förmågan. */
-export function levelLabel(category: QuestionCategory, level: MapLevel): string {
+/** Nivån med kunskapskravens ord för just den förmågan. Visas bara för läraren. */
+export function criteriaLabel(category: QuestionCategory, level: MapLevel): string {
   return level === 0 ? LEVEL_LABELS[0] : CRITERIA_WORDS[category][level - 1];
 }
 
@@ -103,7 +105,7 @@ export function record(map: ReadingMap, category: QuestionCategory, level: MapLe
   return level > map[category] ? { ...map, [category]: level } : map;
 }
 
-/** Grön betyder redo: alla förmågor är minst utvecklade. */
+/** Grön betyder redo: alla förmågor är minst på god väg. */
 export function readyForDiagnos(map: ReadingMap): boolean {
   return MAP_CATEGORIES.every((c) => map[c] >= 2);
 }

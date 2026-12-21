@@ -99,11 +99,22 @@ describe("subSteps (uppgiften i mindre steg)", () => {
   });
 });
 
-import { levelLabel } from "../../app/lesson/progress";
+import { criteriaLabel, LEVEL_LABELS } from "../../app/lesson/progress";
 
-describe("levelLabel (kunskapskravens ord per förmåga)", () => {
+describe("LEVEL_LABELS (nivåorden eleven ser)", () => {
+  it("heter bra start, på god väg och du är där!", () => {
+    expect([LEVEL_LABELS[1], LEVEL_LABELS[2], LEVEL_LABELS[3]]).toEqual([
+      "bra start",
+      "på god väg",
+      "du är där!",
+    ]);
+    expect(LEVEL_LABELS[0]).toBe("inte visat än");
+  });
+});
+
+describe("criteriaLabel (kunskapskravens ord, för läraren)", () => {
   it("kallar resonemang enkelt, utvecklat och välutvecklat", () => {
-    expect([1, 2, 3].map((l) => levelLabel("resonera", l as 1 | 2 | 3))).toEqual([
+    expect([1, 2, 3].map((l) => criteriaLabel("resonera", l as 1 | 2 | 3))).toEqual([
       "enkelt",
       "utvecklat",
       "välutvecklat",
@@ -111,9 +122,9 @@ describe("levelLabel (kunskapskravens ord per förmåga)", () => {
   });
 
   it("mäter sammanfattning i säkerhet och läsförståelse som grundläggande, god och mycket god", () => {
-    expect(levelLabel("sammanfatta", 1)).toBe("viss säkerhet");
-    expect(levelLabel("sammanfatta", 3)).toBe("mycket god säkerhet");
-    expect(levelLabel("mellan_raderna", 2)).toBe("god");
-    expect(levelLabel("texttyp", 0)).toBe("inte visat än");
+    expect(criteriaLabel("sammanfatta", 1)).toBe("viss säkerhet");
+    expect(criteriaLabel("sammanfatta", 3)).toBe("mycket god säkerhet");
+    expect(criteriaLabel("mellan_raderna", 2)).toBe("god");
+    expect(criteriaLabel("texttyp", 0)).toBe("inte visat än");
   });
 });

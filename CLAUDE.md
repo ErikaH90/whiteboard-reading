@@ -551,7 +551,9 @@ Innehållstesterna kontrollerar bland annat: exakt ett rätt svar per flervalsfr
 | Markera och anteckna i texten, välja textdelar som belägg | Bara AI:ns markeringar |
 | Kriteriebaserad bedömning per område | AI-bedömning mot en kort rubrik per fråga |
 | Repetition med mellanrum | Saknas |
-| Lärarvy | Saknas (fas 5) |
+| Lärarvy | Bara "Visa min läskarta för läraren" under läskartan: nivån per förmåga med kunskapskravens ord, textnivå och vad som oftast saknas. Ingen klassöversikt (fas 5) |
+
+Läskartan visar eleven tre nivåer: bra start (gult), på god väg (ljusgrönt) och du är där! (mörkgrönt). Kunskapskravens ord (grundläggande, god, mycket god; enkelt, utvecklat, välutvecklat) syns bara i lärarvyn (`criteriaLabel` i `progress.ts`).
 
 Högläsningssteget är borttaget (det var en attrapp med hårdkodad rapport). Läsflyt mäts inte.
 
